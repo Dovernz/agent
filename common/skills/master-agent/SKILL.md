@@ -53,18 +53,95 @@ Khi nhận prompt từ người dùng hoặc lệnh `/master-agent` / `/agent-sy
 | **Nha khoa, phòng khám, đặt lịch, sơ đồ răng, WordPress, Django, POS** | Minh Sinh Dental | `dental-pm-orchestrator` | `projects/dental-project/skills/pm-orchestrator/SKILL.md` | `dental` |
 | **Airflow, DAG, TaskFlow, cronjob, Docker DagBag, pipeline dữ liệu Vietjet** | Vietjet Airflow | `vj-pm-orchestrator` | `projects/vietjet-airflow/skills/vj-pm-orchestrator/SKILL.md` | `vietjet-airflow` |
 | **Phụ thu, Ancillary, hành lý, Databricks, Medallion, Stored Procedure** | Vietjet Ancillary | `vietjet-pm-orchestrator` | `projects/vietjet-ancillary/skills/pm-orchestrator/SKILL.md` | `vietjet-ancillary` |
+| **Chạy SQL Databricks, SQL Warehouse, đối chiếu Metric View, test query** | Databricks SQL | `databricks-sql-analyst` | `common/skills/databricks-sql-runner/SKILL.md` | `databricks-sql` |
 | **BRD, tài liệu yêu cầu nghiệp vụ, Tờ trình Word, báo cáo IT Vietjet** | Vietjet BRD | `vietjet-brd-architect` | `projects/vietjet-brd/skills/vietjet-brd-architect/SKILL.md` | `vietjet-brd` |
 | **Build PC, cấu hình máy tính, linh kiện, CPU, GPU, RAM, giá bán lẻ VN** | PC Builder | `pc-builder` | `projects/pc-builder/skills/pc-builder/SKILL.md` | `pc-builder` |
 | **Đánh giá hiệu năng, kiểm toán token, tối ưu skill, audit report** | Agent Supervisor | `supervisor-orchestrator` | `projects/agent-supervisor/skills/supervisor-orchestrator/SKILL.md` | `supervisor` |
 | **Dịch thuật, tài liệu, phụ đề phim, video realtime, transcribe giọng nói** | GeminiTrans | `translate-pm-orchestrator` | `projects/translate-project/skills/pm-orchestrator/SKILL.md` | `translate` |
 | **Đóng gói web, installer, file cài đặt, lock key, standalone, đưa user test** | Universal Packager | `app-packager` | `common/skills/app-packager/SKILL.md` | `universal` |
-| **Kiểm tra pool, hạn mức quota 7 key Gemini, tình trạng xoay vòng** | Gemini Pool CLI | `gemini_offloader.py` | `common/scripts/gemini_offloader.py --pool-status` | `core` |
+| **Kiểm tra pool, hạn mức quota 8 key Gemini, tình trạng xoay vòng** | Gemini Pool CLI | `gemini_offloader.py` | `common/scripts/gemini_offloader.py --pool-status` | `core` |
+| **Nghiên cứu web đa nguồn, cào dữ liệu, đối chiếu giá, tổng hợp báo cáo** | Web Researcher | `web_researcher.py` | `common/scripts/web_researcher.py -q "<query>" -o "<out>"` | `core` |
 | **Kiểm tra toàn diện Docker, ports, Git, token watchdog** | Unified Doctor | `hub_doctor.py` | `common/scripts/hub_doctor.py` | `core` |
 | **Kiểm tra tức thì (0.5s) toàn bộ endpoints dịch vụ và container** | Smoke Runner | `smoke_test_runner.py` | `common/scripts/smoke_test_runner.py` | `core` |
 
 ---
 
-## 🚫 3. BẢNG 5 ĐIỀU CẤM KỴ CỦA MASTER AGENT (DEADLY SINS)
+## 🏛️ 3. PHÂN ĐỊNH 3 TẦNG KỸ NĂNG & TRÁCH NHIỆM ĐIỀU PHỐI
+
+Hệ thống phân định rành mạch 3 tầng kỹ năng để triệt tiêu tình trạng quá tải System Prompt và tránh ô nhiễm Context:
+
+```
+[TẦNG 1: GLOBAL (Thường Trực)]
+  ├── Global Rules: GEMINI.md (Đồng bộ vào ~/.gemini/config/plugins/agent-core/rules/GEMINI.md)
+  └── Global Skills: master-agent (Đầu não), gitops-gatekeeper (Gác cổng Git), web-search-interactive (Tìm kiếm/Browser)
+         │
+         ▼ (invoke_subagent sau khi hub shard auto)
+[TẦNG 2: PROJECT ORCHESTRATION (PM Điều Phối Dự Án)]
+  └── lead-pm | dental-pm-orchestrator | vj-pm-orchestrator | vietjet-pm-orchestrator
+      vietjet-brd-architect | pc-builder | translate-pm-orchestrator | supervisor-orchestrator | app-packager
+         │
+         ▼ (invoke_subagent phân rã việc kỹ thuật)
+[TẦNG 3: SQUAD SPECIALISTS & DOMAIN WORKERS (Kỹ Sư Chuyên Môn Cấp Dưới)]
+  └── lead-ba | lead-architect | lead-backend | lead-frontend | lead-qa | lead-cyber-security
+      code-analyzer | policy-reader | catalog-inspector | excel-builder | token-cost-profiler
+```
+
+1. **Tầng 1 - Kỹ Năng & Quy Tắc Toàn Cục (GLOBAL - Nạp Thường Trực):**
+   - **Quy tắc toàn cầu (`GEMINI.md`):** Luôn tự động nạp qua Global Plugin `agent-core`. Ràng buộc: Cấm đốt token trong chat, Zero-Execution trong Main Chat, 100% tiếng Việt, bắt buộc dùng Gemini API ngoài 0đ.
+   - **`master-agent`:** Tiếp nhận tự nhiên từ User, làm rõ yêu cầu, tự động nhận diện shard và điều phối PM tương ứng.
+   - **`gitops-gatekeeper`:** Bảo vệ kho mã nguồn, rà soát diff, secret scanning, soạn Conventional Commit.
+   - **`web-search-interactive`:** Cung cấp năng lực cào dữ liệu, tra cứu tài liệu mới và tương tác UI browser.
+
+2. **Tầng 2 - Kỹ Năng Điều Phối Cấp Dự Án (PROJECT ORCHESTRATORS - Master Agent Gọi Xuống):**
+   - **Cơ chế nạp:** CHỈ nạp khi có yêu cầu liên quan đến dự án thông qua `hub shard auto "<prompt>"` hoặc `hub shard set <id>`.
+   - **Cơ chế điều phối:** Master Agent gọi `invoke_subagent` chuyển giao nhiệm vụ độc lập cho PM của dự án đó (`Workspace: "inherit"`). Master Agent kết thúc lượt ngay để chờ Reactive Wakeup, tuyệt đối không can thiệp code dự án.
+
+3. **Tầng 3 - Kỹ Sư Chuyên Môn & Sub-agents (SQUAD SPECIALISTS & WORKERS - Do PM Điều Phối):**
+   - Không bao giờ nạp vào tầng Global để chống phình Context (Zero-Context-Bloat).
+   - PM dự án chia nhỏ Phase (0-4) và gọi các Tech Lead chuyên trách (`lead-backend`, `lead-frontend`, `lead-qa`,...). Tech Leads phân rã task cho Workers gọi API ngoài (`hub gemini --out`) để hoàn thành code.
+
+---
+
+## 💻 4. HƯỚNG DẪN THIẾT LẬP KHI CHUYỂN SANG MÁY MỚI (CROSS-MACHINE SETUP)
+
+Khi mang toàn bộ thư mục Agent sang máy tính mới (Windows / Linux / macOS), Agent hoặc Developer chỉ cần thực hiện đúng 3 bước:
+
+1. **Chuẩn bị môi trường:**
+   - Cài đặt Python >= 3.10, Git, Docker Desktop.
+   - Clone repository về máy (mặc định: `D:\Thành\Agent` hoặc thư mục tùy chọn).
+   - Nếu đổi đường dẫn khác `D:\Thành\Agent`, đặt biến môi trường: `setx AGENT_HUB "<đường_dẫn_mới>"`.
+
+2. **Cấu hình API Key Pool (7 Keys 0đ):**
+   - Tạo file `.env` tại thư mục gốc của Agent Hub dựa trên template:
+     ```env
+     GEMINI_API_KEY_1=AIzaSy...
+     GEMINI_API_KEY_2=AIzaSy...
+     GEMINI_API_KEY_3=AIzaSy...
+     GEMINI_API_KEY_4=AIzaSy...
+     GEMINI_API_KEY_5=AIzaSy...
+     GEMINI_API_KEY_6=AIzaSy...
+     GEMINI_API_KEY_7=AIzaSy...
+     ```
+
+3. **Kích hoạt tự động 1-Click (Automated Setup):**
+   - Chạy lệnh thiết lập:
+     ```powershell
+     python common/scripts/setup_machine.py
+     # hoặc gõ:
+     hub setup
+     ```
+   - **Script sẽ tự động:**
+     * Đăng ký Global Plugin `agent-core` vào `~/.gemini/config/plugins.json`.
+     * Đồng bộ `GEMINI.md` vào `~/.gemini/config/plugins/agent-core/rules/GEMINI.md`.
+     * Khởi tạo `~/.gemini/config/skills.json` với Shard `core` (chỉ nạp `master-agent` và `gitops-gatekeeper`).
+     * Sao chép CLI `hub.bat` & `hub.ps1` vào `~/.gemini/antigravity/bin` để dùng lệnh `hub` toàn cục.
+     * Chạy `hub doctor` để nghiệm thu toàn diện hệ thống.
+
+> Chi tiết xem thêm: [Tài liệu thiết lập máy mới](file:///D:/Thành/Agent/common/docs/cross-machine-setup.md)
+
+---
+
+## 🚫 5. BẢNG 5 ĐIỀU CẤM KỴ CỦA MASTER AGENT (DEADLY SINS)
 
 | STT | Điều Cấm Kỵ | Hậu Quả Vi Phạm | Cách Thực Hiện Đúng Chuẩn |
 | :--- | :--- | :--- | :--- |

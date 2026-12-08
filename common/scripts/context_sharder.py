@@ -22,7 +22,7 @@ import re
 import json
 import argparse
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Optional, Tuple
 
 # Ensure UTF-8 standard IO for Windows
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
@@ -100,6 +100,17 @@ SHARDS_DEFINITION = {
             }
         ],
         "keywords": ["ancillary", "phụ thu", "hành lý", "chỗ ngồi", "suất ăn", "databricks", "medallion", "stored procedure", "hoa hồng sân bay"]
+    },
+    "databricks-sql": {
+        "name": "Databricks SQL Runner & Analyst",
+        "description": "Nạp Master + GitOps + Databricks SQL Runner để chạy, test và đối chiếu query SQL qua Docker.",
+        "entries": [
+            {
+                "path": "common/skills",
+                "include_only": ["master-agent", "gitops-gatekeeper", "databricks-sql-runner"]
+            }
+        ],
+        "keywords": ["databricks sql", "sql warehouse", "metric view", "đối chiếu view", "chạy query", "databricks-sql", "query databricks", "databrick_query"]
     },
     "vietjet-airflow": {
         "name": "Vietjet Airflow Infrastructure",

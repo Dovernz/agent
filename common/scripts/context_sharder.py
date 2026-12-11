@@ -37,13 +37,8 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
 SHARDS_DEFINITION = {
     "core": {
         "name": "Core Orchestrator (Ultra-Lean)",
-        "description": "Chỉ nạp master-agent và gitops-gatekeeper. Tiết kiệm token tối đa cho chat chung và điều phối.",
-        "entries": [
-            {
-                "path": "common/skills",
-                "include_only": ["master-agent", "gitops-gatekeeper"]
-            }
-        ],
+        "description": "Ultra-Lean (0 skills) vì master-agent và gitops-gatekeeper đã nạp sẵn qua Custom Agents của agent-core.",
+        "entries": [],
         "keywords": ["chào", "giúp", "master", "hệ thống", "tổng hợp", "status", "git", "commit", "push"]
     },
     "universal": {

@@ -19,18 +19,35 @@ def main():
     print(f" Hub Root: {hub_root}")
     print(f" Gemini Config: {config_dir}")
 
-    # 1. Create ~/.gemini/config/plugins/agent-core/rules, agents and plugin.json
+    # 1. Create ~/.gemini/config/plugins/agent-core/rules, agents, scripts and sync plugin.json/hooks.json
     rules_dir.mkdir(parents=True, exist_ok=True)
     agents_dir.mkdir(parents=True, exist_ok=True)
+    scripts_dir = agent_core_dir / "scripts"
+    scripts_dir.mkdir(parents=True, exist_ok=True)
+    plugin_src_dir = hub_root / "common" / "plugin"
+    plugin_json_src = plugin_src_dir / "plugin.json"
     plugin_json_path = agent_core_dir / "plugin.json"
-    plugin_meta = {
-        "name": "agent-core",
-        "version": "1.0.0",
-        "description": "Antigravity Agent Core Plugin"
-    }
-    with open(plugin_json_path, "w", encoding="utf-8") as f:
-        json.dump(plugin_meta, f, indent=2, ensure_ascii=False)
+    if plugin_json_src.exists():
+        shutil.copy2(plugin_json_src, plugin_json_path)
+    else:
+        plugin_meta = {
+            "name": "agent-core",
+            "displayName": "Antigravity Agent Core",
+            "version": "2.0.0",
+            "description": "Antigravity Agent Core Plugin"
+        }
+        with open(plugin_json_path, "w", encoding="utf-8") as f:
+            json.dump(plugin_meta, f, indent=2, ensure_ascii=False)
     print(f"[✓] Initialized {plugin_json_path}")
+
+    hooks_json_src = plugin_src_dir / "hooks.json"
+    if hooks_json_src.exists():
+        shutil.copy2(hooks_json_src, agent_core_dir / "hooks.json")
+        print(f"[✓] Copied hooks.json to {agent_core_dir / 'hooks.json'}")
+    hook_guard_src = hub_root / "common" / "scripts" / "hook_guard.py"
+    if hook_guard_src.exists():
+        shutil.copy2(hook_guard_src, scripts_dir / "hook_guard.py")
+        print(f"[✓] Copied hook_guard.py to {scripts_dir / 'hook_guard.py'}")
 
     # 2. Ensure ~/.gemini/config/plugins.json uses clean schema (auto-discovered plugins/agent-core does not need an explicit entry)
     plugins_config_path = config_dir / "plugins.json"
@@ -90,8 +107,9 @@ def main():
     else:
         skills_json_path = config_dir / "skills.json"
         skills_data = {
-            "entries": ["common/skills"],
-            "include_only": ["master-agent", "gitops-gatekeeper"]
+            "active_shard": "core",
+            "shard_name": "Core Orchestrator (Ultra-Lean)",
+            "entries": []
         }
         with open(skills_json_path, "w", encoding="utf-8") as f:
             json.dump(skills_data, f, indent=2, ensure_ascii=False)

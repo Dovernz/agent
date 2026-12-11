@@ -1,0 +1,17 @@
+{
+  "agent-core-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/hook_guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

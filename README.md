@@ -69,6 +69,18 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 
 ---
 
+## 🤖 5 Custom Agents Cốt Lõi (`common/agents/` -> `agent-core/agents/`)
+
+| Agent | Vai trò | Loại |
+| :--- | :--- | :--- |
+| `master-agent` | Đầu não điều phối duy nhất (Main Agent), gọi `hub shard auto` & `invoke_subagent` | Main Agent |
+| `project-pm` | Quản lý tiến độ, backlog, phân rã task & điều phối dự án | Subagent |
+| `api-dev-worker` | Kỹ sư thực thi mã nguồn 100% qua Gemini API (`hub gemini --out`, Rule 16) | Subagent |
+| `qa-verifier` | Kiểm thử đa thiết bị (Rule 22) & dọn rác tự động (`hub_cleaner.py`) | Subagent |
+| `gitops-gatekeeper` | Quét diff, chặn secret/file rác, soạn Conventional Commit | Subagent |
+
+---
+
 ## 📋 Bảng Danh Mục Toàn Bộ 22 Agent Theo Chuyên Môn
 
 | STT | Tên Agent (Skill Identifier) | Vị Trí / Nhóm | Vai Trò & Chuyên Môn Cốt Lõi |
@@ -121,6 +133,43 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 | `hub token-opt` | Đo lường điểm nóng và nén tối ưu token sử dụng | `token_optimizer.py` |
 | `hub create` | Khởi tạo 1-click nhóm agent cho dự án mới | `create_project.py` |
 | `hub validate` | Kiểm tra tính toàn vẹn 100% của toàn bộ hệ thống | `validate_system.py` |
+| `hub sync` | Đồng bộ quy tắc GEMINI.md sang Global Plugin | `sync_rules.py` |
+| `hub setup` | Tự động thiết lập toàn bộ Agent Hub khi chuyển sang máy mới | `setup_machine.py` |
+
+---
+
+## 💻 Thiết Lập Sang Máy Mới (Cross-Machine Setup & Skill Taxonomy)
+
+Toàn bộ hệ thống được phân định rõ ràng thành 3 tầng:
+
+1. **Tầng 1 - Global Skills & Rules (Toàn Cục / Nạp Thường Trực):**
+   - **Global Rules (`GEMINI.md`):** Luôn tự động nạp qua Global Plugin `agent-core` (`~/.gemini/config/plugins/agent-core/rules/GEMINI.md`).
+   - **`master-agent`:** Đầu não chỉ huy duy nhất tiếp nhận giao tiếp tự nhiên từ User, định tuyến xuống các PM dự án.
+   - **`gitops-gatekeeper`:** Gác cổng Git toàn hệ thống, rà soát diff, bảo vệ mã nguồn.
+   - **`web-search-interactive`:** Tìm kiếm Google realtime & browser automation cho toàn hệ sinh thái.
+
+2. **Tầng 2 - Project Orchestrators (PM Dự Án - Master Agent Điều Phối Xuống):**
+   - Được nạp theo cơ chế Dynamic Context Sharding (`hub shard auto "<prompt>"`) và điều phối qua `invoke_subagent`:
+   - `lead-pm`, `dental-pm-orchestrator`, `vj-pm-orchestrator`, `vietjet-pm-orchestrator`, `vietjet-brd-architect`, `pc-builder`, `translate-pm-orchestrator`, `supervisor-orchestrator`, `app-packager`.
+
+3. **Tầng 3 - Squad Specialists & Domain Workers (Kỹ Sư Chuyên Sâu - PM Điều Phối Xuống):**
+   - Do PM và Tech Leads phân rã tác vụ và ủy thác:
+   - `lead-ba`, `lead-architect`, `lead-backend`, `lead-frontend`, `lead-qa`, `lead-cyber-security` và các domain workers.
+
+### 🚀 Lệnh 1-Click Thiết Lập Máy Mới:
+```powershell
+# 1. Clone repository về máy và vào thư mục Agent
+git clone <repo_url> "D:\Thành\Agent"
+cd "D:\Thành\Agent"
+
+# 2. Điền 7 key Gemini Free Tier vào .env
+cp .env.example .env   # (hoặc tạo .env với GEMINI_API_KEY_1..7)
+
+# 3. Kích hoạt thiết lập tự động 1-Click
+hub setup
+# hoặc: python common/scripts/setup_machine.py
+```
+> Xem chi tiết: [Tài liệu hướng dẫn thiết lập máy mới](file:///D:/Thành/Agent/common/docs/cross-machine-setup.md)
 
 ---
 

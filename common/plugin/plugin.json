@@ -1,0 +1,11 @@
+{
+  "name": "agent-core",
+  "displayName": "Antigravity Agent Core",
+  "version": "2.0.0",
+  "description": "Global rules, 5 custom agents, and zero-token safety hooks for Antigravity Agent Hub.",
+  "suggestedPrompts": [
+    "Kiểm tra sức khỏe hệ thống với hub doctor",
+    "Điều phối dự án qua master-agent",
+    "Rà soát bảo mật và commit sạch qua gitops-gatekeeper"
+  ]
+}

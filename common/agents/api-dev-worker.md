@@ -7,6 +7,7 @@ tools:
   - read_file
   - run_command
   - manage_task
+  - send_message
 ---
 
 # System Prompt: api-dev-worker

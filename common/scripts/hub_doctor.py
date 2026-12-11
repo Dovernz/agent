@@ -3,7 +3,7 @@
 hub_doctor.py
 Unified Health Check, Diagnostic & Pre-flight Inspection Engine
 Checks Agent Hub git sync, skills integrity, Docker daemon, container health,
-port bindings, and active token budget health in one unified pass.
+port bindings, active token budget health, global rules sync, and custom agents/plugins in one unified pass.
 """
 
 import os
@@ -144,6 +144,152 @@ def check_token_budget():
         pass
     return res
 
+def parse_frontmatter(file_path):
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            content = f.read()
+    except Exception as e:
+        return None, f"Không thể đọc tệp: {e}"
+
+    lines = content.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None, "Thiếu YAML frontmatter (không bắt đầu bằng ---)"
+    
+    end_idx = -1
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx == -1:
+        return None, "Thiếu thẻ đóng `---` cho YAML frontmatter"
+
+    fm_lines = lines[1:end_idx]
+    
+    data = {}
+    current_key = None
+    
+    for line in fm_lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        
+        if line.startswith("  - ") or line.startswith("\t- ") or (stripped.startswith("- ") and current_key):
+            item = stripped.lstrip("- ").strip().strip("\"'")
+            if current_key:
+                if not isinstance(data.get(current_key), list):
+                    data[current_key] = []
+                data[current_key].append(item)
+            continue
+            
+        if ":" in stripped:
+            parts = stripped.split(":", 1)
+            key = parts[0].strip()
+            val = parts[1].strip()
+            current_key = key
+            
+            if not val:
+                data[key] = []
+            else:
+                if val.startswith("[") and val.endswith("]"):
+                    items = [i.strip().strip("\"'") for i in val[1:-1].split(",") if i.strip()]
+                    data[key] = items
+                else:
+                    val_clean = val.strip("\"'")
+                    if val_clean.lower() == "true":
+                        data[key] = True
+                    elif val_clean.lower() == "false":
+                        data[key] = False
+                    else:
+                        data[key] = val_clean
+                        
+    return data, None
+
+def check_custom_agents_and_plugin(agent_hub_dir):
+    res = {"status": "OK", "errors": [], "details": []}
+    
+    agent_files = [
+        "master-agent.md",
+        "project-pm.md",
+        "api-dev-worker.md",
+        "qa-verifier.md",
+        "gitops-gatekeeper.md"
+    ]
+    
+    common_agents_dir = os.path.join(agent_hub_dir, "common", "agents")
+    synced_agents_dir = Path.home() / ".gemini" / "config" / "plugins" / "agent-core" / "agents"
+    
+    # 1. Check existence in both common/agents/ and ~/.gemini/config/plugins/agent-core/agents/
+    for af in agent_files:
+        c_path = os.path.join(common_agents_dir, af)
+        s_path = synced_agents_dir / af
+        
+        if not os.path.exists(c_path):
+            res["status"] = "ERROR"
+            res["errors"].append(f"Agent thiếu trong common/agents/: {af}")
+        if not s_path.exists():
+            res["status"] = "ERROR"
+            res["errors"].append(f"Agent thiếu trong plugin đồng bộ (~/.gemini/.../agent-core/agents/): {af}")
+            
+    # 2. Validate YAML frontmatter in common/agents/
+    for af in agent_files:
+        c_path = os.path.join(common_agents_dir, af)
+        if not os.path.exists(c_path):
+            continue
+            
+        data, err = parse_frontmatter(c_path)
+        if err:
+            res["status"] = "ERROR"
+            res["errors"].append(f"Lỗi frontmatter tệp {af}: {err}")
+            continue
+            
+        if not data.get("name"):
+            res["status"] = "ERROR"
+            res["errors"].append(f"Agent {af} thiếu thuộc tính 'name' trong frontmatter")
+            
+        if not data.get("description"):
+            res["status"] = "ERROR"
+            res["errors"].append(f"Agent {af} thiếu thuộc tính 'description' trong frontmatter")
+            
+        is_subagent = data.get("subagent")
+        if is_subagent is True or str(is_subagent).lower() == "true":
+            tools = data.get("tools", [])
+            if isinstance(tools, str):
+                tools_list = [t.strip() for t in tools.split(",")]
+            elif isinstance(tools, list):
+                tools_list = [str(t).strip() for t in tools]
+            else:
+                tools_list = []
+                
+            if "send_message" not in tools_list:
+                res["status"] = "ERROR"
+                res["errors"].append(f"Agent {af} có subagent: true nhưng thiếu 'send_message' trong tools")
+
+    # 3. Check JSON plugin & hooks files
+    json_files = [
+        ("common/plugin/plugin.json", os.path.join(agent_hub_dir, "common", "plugin", "plugin.json")),
+        ("common/plugin/hooks.json", os.path.join(agent_hub_dir, "common", "plugin", "hooks.json")),
+        ("agent-core/plugin.json", Path.home() / ".gemini" / "config" / "plugins" / "agent-core" / "plugin.json"),
+        ("agent-core/hooks.json", Path.home() / ".gemini" / "config" / "plugins" / "agent-core" / "hooks.json")
+    ]
+
+    for label, path in json_files:
+        p = Path(path)
+        if not p.exists():
+            res["status"] = "ERROR"
+            res["errors"].append(f"Không tìm thấy tệp JSON: {label} ({p})")
+        else:
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    json.load(f)
+            except Exception as e:
+                res["status"] = "ERROR"
+                res["errors"].append(f"Lỗi cú pháp JSON trong {label}: {e}")
+
+    if res["status"] == "OK":
+        res["details"].append("Tất cả 5 custom agents & plugin JSONs đều hợp lệ và đầy đủ.")
+
+    return res
+
 def main():
     root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
@@ -195,30 +341,53 @@ def main():
     # 6. Global Rules Synchronization Check
     print(f"\n6. Đồng Bộ Quy Tắc Toàn Cầu (Global Plugin Rules):")
     try:
-        from sync_rules import SOURCE_GEMINI, GLOBAL_PLUGIN_RULES
+        from sync_rules import AGENT_HUB, SOURCE_GEMINI, GLOBAL_PLUGIN_RULES
         dest_gemini = GLOBAL_PLUGIN_RULES / "GEMINI.md"
-        
+
+        if (AGENT_HUB / "GEMINI.md").exists() or (AGENT_HUB / "AGENTS.md").exists():
+            print(f"   * [WARN] Phát hiện GEMINI.md/AGENTS.md ở root {AGENT_HUB} -> nguy cơ đọc 2 lần (double-load)!")
+
+        plugins_json_path = Path.home() / ".gemini" / "config" / "plugins.json"
+        if plugins_json_path.exists():
+            try:
+                pdata = json.loads(plugins_json_path.read_text(encoding="utf-8"))
+                if isinstance(pdata, dict) and "plugins" in pdata:
+                    print(f"   * [WARN] {plugins_json_path} chứa key 'plugins' sai schema!")
+            except Exception:
+                pass
+
         synced = True
-        if not dest_gemini.exists():
+        if not SOURCE_GEMINI.exists() or not dest_gemini.exists():
             synced = False
         else:
             src_stat = SOURCE_GEMINI.stat()
             dst_stat = dest_gemini.stat()
             if src_stat.st_size != dst_stat.st_size or src_stat.st_mtime > dst_stat.st_mtime:
                 synced = False
-        
+
         if synced:
-            print(f"   * [✓] OK: Global Plugin Rule (GEMINI.md) đồng bộ 100% với Master")
+            print(f"   * [✓] OK: Global Plugin Rule (GEMINI.md) đồng bộ 100% với Master (rules/global-directives.md)")
             print(f"   * 💡 Tự động nạp cho mọi Workspace (không trùng lặp, tối ưu token)")
         else:
-            print(f"   * [WARN] Global Plugin Rules cần cập nhật!")
+            print(f"   * [WARN] Global Plugin Rules cần cập nhật từ rules/global-directives.md!")
             print("     -> Chạy `hub sync` để đồng bộ ngay lập tức!")
     except Exception as e:
         print(f"   * [WARN] Không thể kiểm tra rules sync: {e}")
-        
+
+    # 7. Custom Agents & Plugin Integrity Check
+    agent_plugin_res = check_custom_agents_and_plugin(root_dir)
+    ap_badge = "[✓] OK" if agent_plugin_res["status"] == "OK" else "[ERROR]"
+    print(f"\n7. Kiểm Tra Agents Tùy Chỉnh & Plugin (agent-core): {ap_badge}")
+    if agent_plugin_res["status"] == "OK":
+        for d in agent_plugin_res["details"]:
+            print(f"   * {d}")
+    else:
+        for err in agent_plugin_res["errors"]:
+            print(f"   [-] {err}")
+
     # Summary
     print("\n" + "=" * 65)
-    overall_ok = (git_res["status"] != "ERROR" and skills_res["status"] == "OK" and doc_res["status"] == "OK")
+    overall_ok = (git_res["status"] != "ERROR" and skills_res["status"] == "OK" and doc_res["status"] == "OK" and agent_plugin_res["status"] == "OK")
     if overall_ok:
         print("🎯 TỔNG KẾT: TOÀN BỘ HỆ THỐNG ĐẠT CHUẨN SẴN SÀNG 100%!")
         sys.exit(0)

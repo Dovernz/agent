@@ -9,7 +9,24 @@ accounts.txt
 # Browser Sessions & Cookies
 storage_state.json
 browser_cookies/
+
+# Proofs, Screenshots & Test Artifacts (GIT HYGIENE)
 *.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+screenshots/
+**/screenshots/
+proof/
+**/proof/
+test_output/
+**/test_output/
+tests_output/
+test_run/
+artifacts/
+proof_*
 
 # Python Runtime & Caches
 __pycache__/
@@ -22,6 +39,8 @@ venv/
 # Temporary / Scratch Files
 scratch/
 logs/
+outputs/
+reports/
 *.log
 
 # Supervisor Generated Audit Reports

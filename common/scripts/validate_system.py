@@ -84,24 +84,28 @@ def main():
                 errors.append("rules/m2m-protocol.md thiếu Quy tắc 19 (Zero-Execution & Reactive Wakeup)!")
         print("\n[+] Đã kiểm tra M2M Protocol toàn cục: HỢP LỆ (Bao gồm Rule 19 Zero-Execution)")
 
-    # 4. Check GEMINI.md Directives
-    gemini_md = os.path.join(agent_hub, "GEMINI.md")
+    # 4. Check Master Global Directives & Double-Load Prevention
+    for legacy_rule in ("GEMINI.md", "AGENTS.md"):
+        if os.path.exists(os.path.join(agent_hub, legacy_rule)):
+            errors.append(f"Phát hiện {legacy_rule} ở root Agent Hub -> nguy cơ nạp trùng (double-load) rule toàn hệ thống!")
+
+    gemini_md = os.path.join(agent_hub, "rules", "global-directives.md")
     if not os.path.exists(gemini_md):
-        errors.append("Thiếu GEMINI.md ở thư mục gốc!")
+        errors.append("Thiếu rules/global-directives.md trong Agent Hub!")
     else:
         with open(gemini_md, 'r', encoding='utf-8') as f:
             gcontent = f.read()
             if "TIẾNG VIỆT" not in gcontent:
-                errors.append("GEMINI.md thiếu chỉ thị ngôn ngữ Tiếng Việt!")
+                errors.append("rules/global-directives.md thiếu chỉ thị ngôn ngữ Tiếng Việt!")
             if "Rule 16" not in gcontent:
-                errors.append("GEMINI.md thiếu Rule 16 (Ép sử dụng API tối đa)!")
+                errors.append("rules/global-directives.md thiếu Rule 16 (Ép sử dụng API tối đa)!")
             if "Rule 18" not in gcontent:
-                errors.append("GEMINI.md thiếu Rule 18 (Phân mảnh ngữ cảnh)!")
+                errors.append("rules/global-directives.md thiếu Rule 18 (Phân mảnh ngữ cảnh)!")
             if "Rule 19" not in gcontent or "Zero-Execution" not in gcontent:
-                errors.append("GEMINI.md thiếu Rule 19 (Zero-Execution trong Main Chat)!")
+                errors.append("rules/global-directives.md thiếu Rule 19 (Zero-Execution trong Main Chat)!")
             if "schedule" not in gcontent.lower():
-                errors.append("GEMINI.md thiếu quy tắc cấm polling qua schedule!")
-        print("[+] Đã kiểm tra GEMINI.md Directives: HỢP LỆ (Chỉ thị Tiếng Việt, Rule 16, 18, 19)")
+                errors.append("rules/global-directives.md thiếu quy tắc cấm polling qua schedule!")
+        print("[+] Đã kiểm tra rules/global-directives.md: HỢP LỆ (Chỉ thị Tiếng Việt, Rule 16, 18, 19 & Không Double-Load)")
 
     # 5. Check Master Agent SKILL.md
     master_skill = os.path.join(agent_hub, "common", "skills", "master-agent", "SKILL.md")
@@ -117,6 +121,81 @@ def main():
             if "ĐIỀU CẤM KỴ" not in mscontent:
                 errors.append("master-agent/SKILL.md thiếu bảng Điều cấm kỵ của Master Agent!")
         print("[+] Đã kiểm tra Master Agent SKILL.md: HỢP LỆ (Định tuyến chuẩn & Bảng cấm kỵ)")
+
+    # 6. Check Custom Agents & Plugin Manifests
+    required_agents = [
+        "master-agent.md",
+        "project-pm.md",
+        "api-dev-worker.md",
+        "qa-verifier.md",
+        "gitops-gatekeeper.md"
+    ]
+    common_agents_dir = os.path.join(agent_hub, "common", "agents")
+    gemini_plugins_dir = os.path.expanduser("~/.gemini/config/plugins/agent-core")
+    gemini_agents_dir = os.path.join(gemini_plugins_dir, "agents")
+
+    for agent_file in required_agents:
+        c_path = os.path.join(common_agents_dir, agent_file)
+        g_path = os.path.join(gemini_agents_dir, agent_file)
+
+        if not os.path.exists(c_path):
+            errors.append(f"Thiếu agent {agent_file} trong common/agents/")
+        else:
+            with open(c_path, 'r', encoding='utf-8') as f:
+                c_content = f.read()
+
+            fm_match = re.search(r'^---\s*\n(.*?)\n---', c_content, re.DOTALL)
+            if not fm_match:
+                errors.append(f"Tệp common/agents/{agent_file} thiếu frontmatter YAML hợp lệ!")
+            else:
+                fm_str = fm_match.group(1)
+                if not re.search(r'^name:\s*\S+', fm_str, re.MULTILINE):
+                    errors.append(f"Tệp common/agents/{agent_file} thiếu thuộc tính 'name' trong frontmatter!")
+                if not re.search(r'^description:\s*\S+', fm_str, re.MULTILINE):
+                    errors.append(f"Tệp common/agents/{agent_file} thiếu thuộc tính 'description' trong frontmatter!")
+                if re.search(r'^subagent:\s*(true|True)', fm_str, re.MULTILINE | re.IGNORECASE):
+                    tools_match = re.search(r'^tools:\s*(.*)', fm_str, re.MULTILINE)
+                    has_send_message = False
+                    if tools_match:
+                        tools_idx = fm_str.find(tools_match.group(0))
+                        tools_block = fm_str[tools_idx:]
+                        lines = tools_block.splitlines()
+                        tools_text = lines[0]
+                        for line in lines[1:]:
+                            if re.match(r'^[a-zA-Z0-9_-]+:', line):
+                                break
+                            tools_text += "\n" + line
+                        if "send_message" in tools_text:
+                            has_send_message = True
+                    if not has_send_message:
+                        errors.append(f"Tệp common/agents/{agent_file} có 'subagent: true' nhưng thiếu 'send_message' trong danh sách tools!")
+
+        if not os.path.exists(g_path):
+            errors.append(f"Thiếu agent {agent_file} trong ~/.gemini/config/plugins/agent-core/agents/")
+
+    json_files_to_check = [
+        (os.path.join(agent_hub, "common", "plugin", "plugin.json"), True, "common/plugin/plugin.json"),
+        (os.path.join(agent_hub, "common", "plugin", "hooks.json"), False, "common/plugin/hooks.json"),
+        (os.path.join(gemini_plugins_dir, "plugin.json"), True, "~/.gemini/config/plugins/agent-core/plugin.json"),
+        (os.path.join(gemini_plugins_dir, "hooks.json"), False, "~/.gemini/config/plugins/agent-core/hooks.json"),
+    ]
+
+    for jpath, is_plugin_manifest, label in json_files_to_check:
+        if not os.path.exists(jpath):
+            errors.append(f"Không tìm thấy tệp {label}!")
+        else:
+            try:
+                with open(jpath, 'r', encoding='utf-8') as f:
+                    jdata = json.load(f)
+                if is_plugin_manifest:
+                    if not isinstance(jdata, dict) or jdata.get("name") != "agent-core":
+                        errors.append(f"Tệp {label} có thuộc tính 'name' không đúng (kỳ vọng 'agent-core')!")
+            except json.JSONDecodeError as e:
+                errors.append(f"Tệp {label} chứa cú pháp JSON không hợp lệ: {e}")
+            except Exception as e:
+                errors.append(f"Không thể đọc tệp {label}: {e}")
+
+    print("[+] Đã kiểm tra Custom Agents & Plugin Manifests: HỢP LỆ (5 Custom Agents & JSON Manifests chuẩn)")
 
     # Summary
     print("\n" + "="*50)

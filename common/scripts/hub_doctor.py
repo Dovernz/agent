@@ -52,10 +52,12 @@ def check_git_hub(agent_hub_dir):
 
 def check_skills_integrity(agent_hub_dir):
     res = {"status": "OK", "skills_count": 0, "projects_count": 0, "errors": []}
-    skills_json_path = os.path.join(agent_hub_dir, "skills.json")
-    if not os.path.exists(skills_json_path):
+    repo_skills_json = os.path.join(agent_hub_dir, "skills.json")
+    global_skills_json = str(Path.home() / ".gemini" / "config" / "skills.json")
+    skills_json_path = global_skills_json if os.path.exists(global_skills_json) else repo_skills_json
+    if not os.path.exists(repo_skills_json):
         res["status"] = "ERROR"
-        res["errors"].append("Không tìm thấy skills.json")
+        res["errors"].append("Không tìm thấy skills.json ở repo gốc")
         return res
         
     try:
@@ -63,7 +65,7 @@ def check_skills_integrity(agent_hub_dir):
             cfg = json.load(f)
         for entry in cfg.get("entries", []):
             rel_p = entry.get("path")
-            abs_p = os.path.normpath(os.path.join(agent_hub_dir, rel_p))
+            abs_p = os.path.normpath(rel_p) if os.path.isabs(rel_p) else os.path.normpath(os.path.join(agent_hub_dir, rel_p))
             if not os.path.exists(abs_p):
                 res["status"] = "ERROR"
                 res["errors"].append(f"Đường dẫn skill không tồn tại: {rel_p}")
@@ -285,8 +287,19 @@ def check_custom_agents_and_plugin(agent_hub_dir):
                 res["status"] = "ERROR"
                 res["errors"].append(f"Lỗi cú pháp JSON trong {label}: {e}")
 
+    # 4. Check hook scripts in common/scripts/ and agent-core/scripts/
+    for hs in ("hook_guard.py", "hook_post_pycompile.py", "hook_token_watchdog.py"):
+        src_hs = os.path.join(agent_hub_dir, "common", "scripts", hs)
+        dst_hs = Path.home() / ".gemini" / "config" / "plugins" / "agent-core" / "scripts" / hs
+        if not os.path.exists(src_hs):
+            res["status"] = "ERROR"
+            res["errors"].append(f"Thiếu hook script trong common/scripts/: {hs}")
+        if not dst_hs.exists():
+            res["status"] = "ERROR"
+            res["errors"].append(f"Thiếu hook script đồng bộ trong agent-core/scripts/: {hs}")
+
     if res["status"] == "OK":
-        res["details"].append("Tất cả 5 custom agents & plugin JSONs đều hợp lệ và đầy đủ.")
+        res["details"].append("Tất cả 5 custom agents, plugin JSONs & 3 lifecycle hooks đều hợp lệ và đầy đủ.")
 
     return res
 

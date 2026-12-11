@@ -44,10 +44,11 @@ def main():
     if hooks_json_src.exists():
         shutil.copy2(hooks_json_src, agent_core_dir / "hooks.json")
         print(f"[✓] Copied hooks.json to {agent_core_dir / 'hooks.json'}")
-    hook_guard_src = hub_root / "common" / "scripts" / "hook_guard.py"
-    if hook_guard_src.exists():
-        shutil.copy2(hook_guard_src, scripts_dir / "hook_guard.py")
-        print(f"[✓] Copied hook_guard.py to {scripts_dir / 'hook_guard.py'}")
+    for hook_script_name in ("hook_guard.py", "hook_post_pycompile.py", "hook_token_watchdog.py"):
+        hook_script_src = hub_root / "common" / "scripts" / hook_script_name
+        if hook_script_src.exists():
+            shutil.copy2(hook_script_src, scripts_dir / hook_script_name)
+            print(f"[✓] Copied {hook_script_name} to {scripts_dir / hook_script_name}")
 
     # 2. Ensure ~/.gemini/config/plugins.json uses clean schema (auto-discovered plugins/agent-core does not need an explicit entry)
     plugins_config_path = config_dir / "plugins.json"

@@ -1,5 +1,4 @@
 import json
-import re
 import sys
 
 if hasattr(sys.stdin, "reconfigure"):
@@ -47,17 +46,21 @@ def main():
 
     if name == "run_command":
         cmd = str(args.get("CommandLine", ""))
-        if re.search(r"\bgit\s+push\b.*?(?:--force|\s-f(?:\s|$))", cmd):
-            respond("deny", "Force push is prohibited.")
-        if re.search(r"\bgit\s+reset\s+--hard\b", cmd):
-            respond("deny", "Hard reset is prohibited.")
-        if re.search(r"\bgit\s+add\b.*?(?:^|\s|/|\\)\.env(?!\.example)", cmd):
-            respond("deny", "Staging .env files is prohibited.")
+        if "git" in cmd:
+            import re
+            if re.search(r"\bgit\s+push\b.*?(?:--force|\s-f(?:\s|$))", cmd):
+                respond("deny", "Force push is prohibited.")
+            if re.search(r"\bgit\s+reset\s+--hard\b", cmd):
+                respond("deny", "Hard reset is prohibited.")
+            if ".env" in cmd and re.search(r"\bgit\s+add\b.*?(?:^|\s|/|\\)\.env(?!\.example)", cmd):
+                respond("deny", "Staging .env files is prohibited.")
 
     elif name in ("write_file", "edit_file"):
         path = str(args.get("Path", ""))
-        if re.search(r"(?:^|[/\\])\.env(?!\.example)", path):
-            respond("deny", "Modifying .env files is prohibited.")
+        if ".env" in path:
+            import re
+            if re.search(r"(?:^|[/\\])\.env(?!\.example)", path):
+                respond("deny", "Modifying .env files is prohibited.")
 
         text_content = []
         for key in ("Content", "Replacement", "Edits"):
@@ -65,17 +68,19 @@ def main():
                 text_content.extend(extract_strings(args[key]))
 
         combined_text = "\n".join(text_content)
-        secret_patterns = [
-            r"AIzaSy[0-9A-Za-z_-]{20,}",
-            r"AQ\.Ab8RN6[0-9A-Za-z._-]{20,}",
-            r"sk-[0-9A-Za-z]{20,}",
-            r"ghp_[0-9A-Za-z]{20,}",
-            r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY",
-        ]
+        if any(tok in combined_text for tok in ("AIzaSy", "AQ.Ab8RN6", "sk-", "ghp_", "PRIVATE KEY")):
+            import re
+            secret_patterns = [
+                r"AIzaSy[0-9A-Za-z_-]{20,}",
+                r"AQ\.Ab8RN6[0-9A-Za-z._-]{20,}",
+                r"sk-[0-9A-Za-z]{20,}",
+                r"ghp_[0-9A-Za-z]{20,}",
+                r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY",
+            ]
 
-        for pattern in secret_patterns:
-            if re.search(pattern, combined_text):
-                respond("deny", "Content contains potential API secret or key.")
+            for pattern in secret_patterns:
+                if re.search(pattern, combined_text):
+                    respond("deny", "Content contains potential API secret or key.")
 
     respond("allow")
 

@@ -27,21 +27,26 @@ def main():
     errors = []
     warnings = []
     
-    # 1. Check skills.json
+    # 1. Check repo skills.json & runtime ~/.gemini/config/skills.json
     if not os.path.exists(skills_json_path):
         errors.append("Không tìm thấy skills.json ở thư mục gốc!")
         return
-        
+
+    global_skills_json_path = os.path.expanduser("~/.gemini/config/skills.json")
+    active_skills_path = global_skills_json_path if os.path.exists(global_skills_json_path) else skills_json_path
+
     with open(skills_json_path, 'r', encoding='utf-8') as f:
+        json.load(f)
+    with open(active_skills_path, 'r', encoding='utf-8') as f:
         skills_cfg = json.load(f)
         
     entries = skills_cfg.get("entries", [])
-    print(f"[+] Tìm thấy {len(entries)} đường dẫn kỹ năng được khai báo trong skills.json:")
+    print(f"[+] Tìm thấy {len(entries)} đường dẫn kỹ năng trong runtime skills.json ({active_skills_path}):")
     
     total_skills = 0
     for entry in entries:
         rel_path = entry.get("path")
-        abs_path = os.path.normpath(os.path.join(agent_hub, rel_path))
+        abs_path = os.path.normpath(rel_path) if os.path.isabs(rel_path) else os.path.normpath(os.path.join(agent_hub, rel_path))
         if not os.path.exists(abs_path):
             errors.append(f"Đường dẫn không tồn tại: {rel_path}")
             continue
@@ -190,12 +195,25 @@ def main():
                 if is_plugin_manifest:
                     if not isinstance(jdata, dict) or jdata.get("name") != "agent-core":
                         errors.append(f"Tệp {label} có thuộc tính 'name' không đúng (kỳ vọng 'agent-core')!")
+                else:
+                    raw_hooks = json.dumps(jdata)
+                    for req_ev in ("PreToolUse", "PostToolUse", "PreInvocation"):
+                        if req_ev not in raw_hooks:
+                            errors.append(f"Tệp {label} thiếu lifecycle event '{req_ev}'!")
             except json.JSONDecodeError as e:
                 errors.append(f"Tệp {label} chứa cú pháp JSON không hợp lệ: {e}")
             except Exception as e:
                 errors.append(f"Không thể đọc tệp {label}: {e}")
 
-    print("[+] Đã kiểm tra Custom Agents & Plugin Manifests: HỢP LỆ (5 Custom Agents & JSON Manifests chuẩn)")
+    for hs in ("hook_guard.py", "hook_post_pycompile.py", "hook_token_watchdog.py"):
+        src_hs = os.path.join(agent_hub, "common", "scripts", hs)
+        dst_hs = os.path.join(gemini_plugins_dir, "scripts", hs)
+        if not os.path.exists(src_hs):
+            errors.append(f"Thiếu hook script nguồn: common/scripts/{hs}")
+        if not os.path.exists(dst_hs):
+            errors.append(f"Thiếu hook script đồng bộ: ~/.gemini/config/plugins/agent-core/scripts/{hs}")
+
+    print("[+] Đã kiểm tra Custom Agents, Plugin Manifests & 3 Lifecycle Hooks: HỢP LỆ")
 
     # Summary
     print("\n" + "="*50)

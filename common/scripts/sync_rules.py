@@ -18,7 +18,11 @@ GLOBAL_PLUGIN_RULES = GLOBAL_PLUGIN_ROOT / "rules"
 GLOBAL_PLUGIN_AGENTS = GLOBAL_PLUGIN_ROOT / "agents"
 
 SOURCE_PLUGIN_DIR = AGENT_HUB / "common" / "plugin"
-SOURCE_HOOK_GUARD = AGENT_HUB / "common" / "scripts" / "hook_guard.py"
+SOURCE_HOOK_SCRIPTS = [
+    "hook_guard.py",
+    "hook_post_pycompile.py",
+    "hook_token_watchdog.py",
+]
 GLOBAL_PLUGIN_SCRIPTS = GLOBAL_PLUGIN_ROOT / "scripts"
 MCP_CONFIG_PATH = Path.home() / ".gemini" / "config" / "mcp_config.json"
 
@@ -130,8 +134,10 @@ def sync_plugin_assets(check_only: bool = False) -> bool:
         if src.exists():
             items_to_sync.append((src, GLOBAL_PLUGIN_ROOT / name))
 
-    if SOURCE_HOOK_GUARD.exists():
-        items_to_sync.append((SOURCE_HOOK_GUARD, GLOBAL_PLUGIN_SCRIPTS / "hook_guard.py"))
+    for script_name in SOURCE_HOOK_SCRIPTS:
+        src = AGENT_HUB / "common" / "scripts" / script_name
+        if src.exists():
+            items_to_sync.append((src, GLOBAL_PLUGIN_SCRIPTS / script_name))
 
     if not items_to_sync:
         return True

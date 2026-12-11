@@ -201,31 +201,32 @@ class ContextSharder:
         self.global_skills_json = Path.home() / ".gemini" / "config" / "skills.json"
 
     def get_current_shard(self) -> Tuple[str, Dict[str, Any]]:
-        """Identifies which shard matches the current skills.json."""
-        if not self.skills_json_path.exists():
+        """Identifies which shard matches the active runtime skills.json (~/.gemini/config/skills.json)."""
+        target_path = self.global_skills_json if self.global_skills_json.exists() else self.skills_json_path
+        if not target_path.exists():
             return "unknown", {}
         
         try:
-            curr_data = json.loads(self.skills_json_path.read_text(encoding="utf-8"))
+            curr_data = json.loads(target_path.read_text(encoding="utf-8"))
+            active_key = curr_data.get("active_shard")
+            if active_key in SHARDS_DEFINITION:
+                return active_key, SHARDS_DEFINITION[active_key]
+
             curr_entries = curr_data.get("entries", [])
-            
+            norm_entries = []
+            for e in curr_entries:
+                e_copy = dict(e)
+                raw_p = e_copy.get("path", "")
+                try:
+                    rel_p = os.path.relpath(raw_p, self.hub_root) if os.path.isabs(raw_p) else raw_p
+                    e_copy["path"] = rel_p.replace("\\", "/")
+                except Exception:
+                    e_copy["path"] = raw_p.replace("\\", "/")
+                norm_entries.append(e_copy)
+
             for shard_key, shard_cfg in SHARDS_DEFINITION.items():
-                if shard_cfg["entries"] == curr_entries:
+                if shard_cfg["entries"] == norm_entries:
                     return shard_key, shard_cfg
-            
-            # Check if matching by paths
-            curr_paths = [e["path"].replace("\\", "/") for e in curr_entries]
-            for shard_key, shard_cfg in SHARDS_DEFINITION.items():
-                shard_paths = [e["path"].replace("\\", "/") for e in shard_cfg["entries"]]
-                if curr_paths == shard_paths and len(curr_entries) == len(shard_cfg["entries"]):
-                    # Check include_only matches
-                    match = True
-                    for c_e, s_e in zip(curr_entries, shard_cfg["entries"]):
-                        if c_e.get("include_only") != s_e.get("include_only"):
-                            match = False
-                            break
-                    if match:
-                        return shard_key, shard_cfg
                         
             return "custom", {"name": "Custom Profile", "entries": curr_entries}
         except Exception:
@@ -273,25 +274,17 @@ class ContextSharder:
         }
 
     def set_shard(self, shard_key: str, sync_global: bool = True) -> Dict[str, Any]:
-        """Applies a specific shard profile to skills.json and optionally syncs global config."""
+        """Applies a specific shard profile ONLY to runtime ~/.gemini/config/skills.json (keeps Git repo skills.json clean)."""
         if shard_key not in SHARDS_DEFINITION:
             raise ValueError(f"Shard '{shard_key}' không hợp lệ. Chọn một trong: {list(SHARDS_DEFINITION.keys())}")
         
         shard_cfg = SHARDS_DEFINITION[shard_key]
-        new_data = {
-            "active_shard": shard_key,
-            "shard_name": shard_cfg["name"],
-            "entries": shard_cfg["entries"]
-        }
         
-        # 1. Update local workspace skills.json
-        self.skills_json_path.write_text(json.dumps(new_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        
-        # 2. Sync to global config if exists
+        # Write ONLY to runtime global config (~/.gemini/config/skills.json) so repo skills.json stays clean in Git
         global_synced = False
-        if sync_global and self.global_skills_json.exists():
+        if sync_global:
             try:
-                # Point global entries using absolute paths or mirror
+                self.global_skills_json.parent.mkdir(parents=True, exist_ok=True)
                 global_entries = []
                 for entry in shard_cfg["entries"]:
                     abs_p = str((self.hub_root / entry["path"]).resolve())
@@ -307,7 +300,7 @@ class ContextSharder:
                 self.global_skills_json.write_text(json.dumps(global_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 global_synced = True
             except Exception as e:
-                print(f"[!] Cảnh báo không thể đồng bộ global config: {e}", file=sys.stderr)
+                print(f"[!] Cảnh báo không thể ghi runtime shard config: {e}", file=sys.stderr)
         
         metrics = self.calculate_shard_tokens(shard_key)
         all_metrics = self.calculate_shard_tokens("all")

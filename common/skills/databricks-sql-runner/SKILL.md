@@ -1,7 +1,7 @@
 ```markdown
 ---
 name: databricks-sql-runner
-description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docker container (an toan, doc moi catalog, chi ghi tren dev).
+description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docker container (an toan, doc moi catalog, chi ghi tren dev va cac catalog/schema hau to _dev).
 ---
 
 # Databricks SQL Runner Skill
@@ -34,9 +34,9 @@ description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docke
 ---
 
 ## 3. Quy tắc bảo vệ dữ liệu
-- **Cấu hình ghi:** `DATABRICKS_WRITE_CATALOG=dev`
-- **Quyền đọc:** Cho phép thực hiện câu lệnh `SELECT` và đọc dữ liệu từ **mọi catalog**.
-- **Quyền ghi/thay đổi:** Chặn tất cả các câu lệnh ghi dữ liệu và thay đổi cấu trúc (`CREATE`, `INSERT`, `UPDATE`, `DELETE`, `DROP`, v.v.) ở tất cả các catalog, **ngoại trừ catalog `dev`**.
+- **Cấu hình ghi:** `DATABRICKS_WRITE_CATALOG=dev` (hỗ trợ mặc định catalog `dev`, mọi catalog có hậu tố `_dev` như `gold_dev`, `silver_dev`, `bronze_dev`, và mọi schema có hậu tố `_dev` như `<catalog>.<schema>_dev`).
+- **Quyền đọc:** Cho phép thực hiện câu lệnh `SELECT` và đọc dữ liệu từ **mọi catalog** (kể cả khi `CREATE VIEW` / `CREATE FUNCTION` / `INSERT` / `MERGE` trên đối tượng đích `_dev` có đọc dữ liệu từ bảng production như `silver.*`, `gold.*`).
+- **Quyền ghi/thay đổi:** Chặn tuyệt đối tất cả các câu lệnh ghi dữ liệu và thay đổi cấu trúc (`CREATE`, `ALTER`, `DROP`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE`, `COPY`, `REPLACE`) nhắm tới các catalog/schema production không có `_dev` (ví dụ: `gold.com.*`, `silver.analytics.*`, `bronze.*`, `prod.*`). Chỉ cho phép ghi vào catalog `dev`, catalog kết thúc bằng `_dev`, schema kết thúc bằng `_dev`, hoặc `TEMP`/`TEMPORARY` objects.
 
 ---
 

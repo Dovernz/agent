@@ -66,9 +66,18 @@ def generate_report(project, title, status, summary, screenshots_dir=None, test_
             md.append("> Toàn bộ hình ảnh được trích xuất từ môi trường kiểm thử thực tế:\n")
             for img in img_files:
                 img_name = os.path.basename(img)
+                name_lower = img_name.lower()
+                if any(k in name_lower for k in ["pc", "desktop", "laptop", "1280", "1920"]):
+                    device_badge = "🖥️ [PC / Desktop] "
+                elif any(k in name_lower for k in ["tablet", "ipad", "768", "1024"]):
+                    device_badge = "📱 [Tablet] "
+                elif any(k in name_lower for k in ["mobile", "phone", "iphone", "android", "375", "414"]):
+                    device_badge = "📱 [Mobile] "
+                else:
+                    device_badge = "🖼️ "
                 clean_caption = os.path.splitext(img_name)[0].replace("_", " ").title()
                 abs_url = Path(img).as_uri()
-                md.append(f"### 🖼️ {clean_caption}")
+                md.append(f"### {device_badge}{clean_caption}")
                 md.append(f"![{clean_caption}]({abs_url})")
                 md.append("")
                 

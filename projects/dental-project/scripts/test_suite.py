@@ -291,14 +291,21 @@ async def run_e2e_suite(report: TestReport, artifact_dir: str, base_url: str, he
             shot1 = os.path.join(artifact_dir, "e2e_step1_clinic.png")
             await page.screenshot(path=shot1, full_page=False)
 
-            clinic_btns = page.locator("button:has-text('Cơ sở'), .cursor-pointer, [role='button']")
+            clinic_btns = page.locator(".clinic-tab-btn, button:has-text('Cơ sở'), .cursor-pointer, [role='button']")
             c_count = await clinic_btns.count()
             if c_count > 0:
                 await clinic_btns.first.click()
                 await page.wait_for_timeout(1500)
                 report.record_step(suite, "E2E Select Clinic", True, f"Found and selected from {c_count} clinics", shot1)
             else:
-                report.record_step(suite, "E2E Select Clinic", False, "No clinic cards or buttons found", shot1)
+                clinic_dropdown = page.locator("select").first
+                d_count = await clinic_dropdown.locator("option").count()
+                if d_count > 0:
+                    await clinic_dropdown.select_option(index=0)
+                    await page.wait_for_timeout(1500)
+                    report.record_step(suite, "E2E Select Clinic", True, f"Found clinic dropdown with {d_count} options and select index 0 if needed", shot1)
+                else:
+                    report.record_step(suite, "E2E Select Clinic", False, "No clinic cards or buttons found", shot1)
 
             # Continue button if multi-step
             next_btn = page.locator("button:has-text('Tiếp tục')")
@@ -401,20 +408,34 @@ async def run_flow_suite(report: TestReport, artifact_dir: str, base_url: str, h
             shot1_1 = os.path.join(artifact_dir, "flow_step1_clinics_list.png")
             await page.screenshot(path=shot1_1)
 
-            clinic_cards = page.locator(".grid > div.cursor-pointer, [role='button']")
+            clinic_cards = page.locator(".clinic-tab-btn, .grid > div.cursor-pointer, [role='button']")
             card_count = await clinic_cards.count()
-            if card_count == 0:
-                report.record_step(suite, "Flow Step 1: Clinic Discovery", False, "No clinics found in grid", shot1_1)
+            
+            clinic_found = False
+            msg = ""
+            if card_count > 0:
+                await clinic_cards.first.click()
+                await page.wait_for_timeout(1000)
+                clinic_found = True
+                msg = f"Selected clinic from {card_count} available"
+            else:
+                clinic_dropdown = page.locator("select").first
+                d_count = await clinic_dropdown.locator("option").count()
+                if d_count > 0:
+                    await clinic_dropdown.select_option(index=0)
+                    await page.wait_for_timeout(1000)
+                    clinic_found = True
+                    msg = f"Found clinic dropdown with {d_count} options and select index 0 if needed"
+
+            if not clinic_found:
+                report.record_step(suite, "Flow Step 1: Clinic Discovery", False, "No clinics found in grid or dropdown", shot1_1)
                 await browser.close()
                 report.finish_suite(suite)
                 return
 
-            await clinic_cards.first.click()
-            await page.wait_for_timeout(1000)
             shot1_2 = os.path.join(artifact_dir, "flow_step1_clinic_selected.png")
             await page.screenshot(path=shot1_2)
-
-            report.record_step(suite, "Flow Step 1: Clinic Selected", True, f"Selected clinic from {card_count} available", shot1_2)
+            report.record_step(suite, "Flow Step 1: Clinic Selected", True, msg, shot1_2)
 
             next_btn_1 = page.locator("button:has-text('Tiếp tục')")
             await next_btn_1.click()

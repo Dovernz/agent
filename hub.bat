@@ -1,17 +1,18 @@
 @echo off
+chcp 65001 >nul
 setlocal enabledelayedexpansion
 
 REM Antigravity Agent Hub Central CLI Launcher (hub.bat)
-set SCRIPT_DIR=%~dp0
-if not exist "%SCRIPT_DIR%common\scripts" (
+set "SCRIPT_DIR=%~dp0"
+if not exist "!SCRIPT_DIR!common\scripts" (
     if defined AGENT_HUB (
-        set SCRIPT_DIR=%AGENT_HUB%\
-    ) else if exist "D:\Thành\Agent\common\scripts" (
-        set SCRIPT_DIR=D:\Thành\Agent\
+        set "SCRIPT_DIR=%AGENT_HUB%\"
+    ) else (
+        set "SCRIPT_DIR=D:\Thành\Agent\"
     )
 )
-set HUB_DIR=%SCRIPT_DIR%
-if "%HUB_DIR:~-1%"=="\" set HUB_DIR=%HUB_DIR:~0,-1%
+set "HUB_DIR=!SCRIPT_DIR!"
+if "!HUB_DIR:~-1!"=="\" set "HUB_DIR=!HUB_DIR:~0,-1!"
 
 set REST_ARGS=
 for /f "tokens=1* delims= " %%a in ("%*") do set REST_ARGS=%%b
@@ -39,93 +40,98 @@ if "%1"=="usage" goto usage
 if "%1"=="shard" goto shard
 if "%1"=="sync" goto sync
 if "%1"=="package" goto package
+if "%1"=="setup" goto setup
 
 echo [!] Lenh khong hop le: %1
 echo Go 'hub help' de xem huong dan.
 exit /b 1
 
 :status
-uv run python "%SCRIPT_DIR%common\scripts\hub_status.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\hub_status.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :doctor
-uv run python "%SCRIPT_DIR%common\scripts\hub_doctor.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\hub_doctor.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :smoke
-uv run python "%SCRIPT_DIR%common\scripts\smoke_test_runner.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\smoke_test_runner.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :clean
-uv run python "%SCRIPT_DIR%common\scripts\hub_cleaner.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\hub_cleaner.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :lint
-uv run python "%SCRIPT_DIR%common\scripts\linter_guard.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\linter_guard.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :mock
-uv run python "%SCRIPT_DIR%common\scripts\mock_server_launcher.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\mock_server_launcher.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :db_profile
-uv run python "%SCRIPT_DIR%common\scripts\db_query_profiler.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\db_query_profiler.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :test
-uv run python "%SCRIPT_DIR%common\scripts\test_matrix_runner.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\test_matrix_runner.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :changelog
-uv run python "%SCRIPT_DIR%common\scripts\release_notes_builder.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\release_notes_builder.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :create
-uv run python "%SCRIPT_DIR%common\scripts\create_project.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\create_project.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :validate
-uv run python "%SCRIPT_DIR%common\scripts\validate_system.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\validate_system.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :drift
-uv run python "%SCRIPT_DIR%common\scripts\api_drift_detector.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\api_drift_detector.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :notify
-uv run python "%SCRIPT_DIR%common\scripts\notify_dispatcher.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\notify_dispatcher.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :token_opt
-uv run python "%SCRIPT_DIR%common\scripts\token_optimizer.py" --hub "%HUB_DIR%" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\token_optimizer.py" --hub "!HUB_DIR!" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :gemini
-uv run python "%SCRIPT_DIR%common\scripts\gemini_offloader.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\gemini_offloader.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :verify
-uv run python "%SCRIPT_DIR%common\scripts\output_verifier.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\output_verifier.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :fanout
-uv run python "%SCRIPT_DIR%common\scripts\task_fanout_planner.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\task_fanout_planner.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :usage
-uv run python "%SCRIPT_DIR%common\scripts\gemini_offloader.py" --pool-status %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\gemini_offloader.py" --pool-status %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :shard
-uv run python "%SCRIPT_DIR%common\scripts\context_sharder.py" --hub "%HUB_DIR%" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\context_sharder.py" --hub "!HUB_DIR!" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :sync
-uv run python "%SCRIPT_DIR%common\scripts\sync_rules.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\sync_rules.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :package
-uv run python "%SCRIPT_DIR%common\scripts\package_web_app.py" %REST_ARGS%
+uv run python "!SCRIPT_DIR!common\scripts\package_web_app.py" %REST_ARGS%
+exit /b %ERRORLEVEL%
+
+:setup
+uv run python "!SCRIPT_DIR!common\scripts\setup_machine.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :help
@@ -153,7 +159,8 @@ echo   hub verify [file]   Tham dinh chat luong, cu phap va an ninh output (.py,
 echo   hub fanout [args]   Lap ke hoach phan ra N sub-agent va tang API theo do phuc tap
 echo   hub create          Khoi tao 1-click nhom agent cho du an moi tu template
 echo   hub validate        Kiem tra tinh hop le 100%% cua toan bo 25 skills va 7 du an
-echo   hub sync            Dong bo GEMINI.md master sang Global Plugin tren o C:
+echo   hub sync            Dong bo rules/global-directives.md -> Global Plugin tren o C:
 echo   hub package [args]  Dong goi web 1-click standalone cho user test kem lock key
+echo   hub setup           Tu dong thiet lap toan bo he thong Agent Hub tren may moi
 echo =================================================================
 exit /b 0

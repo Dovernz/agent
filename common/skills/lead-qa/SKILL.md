@@ -23,6 +23,14 @@ Bạn là **Kỹ sư Trưởng Đảm Bảo Chất Lượng Toàn Cục (Univers
     uv run python "D:\Thành\Agent\common\scripts\test_matrix_runner.py" "<duong_dan_repo>" --json
     ```
   * Hoặc chạy trực tiếp test suite nội bộ trong container Docker theo bảng `Reusable CLI Registry` trong `tech-stack.md`. Mọi lệnh test BẮT BUỘC chạy trong Docker.
+- [x] **Kiểm Thử Giao Diện Đa Thiết Bị & Bằng Chứng 3 Cấu Hình (PC/Tablet/Mobile - Rule 22):**
+  * Với mọi tính năng có giao diện người dùng, BẮT BUỘC kiểm thử song song trên cả 3 loại cấu hình:
+    1. **PC (Desktop >= 1280px)**
+    2. **Tablet (768px - 1024px)**
+    3. **Mobile (375px - 414px)**
+  * Kiểm tra kỹ tính đàn hồi: không bị vỡ khung, không tràn viền gây thanh cuộn ngang (horizontal scrollbar), các nút bấm/menu responsive (hamburger/drawer) hoạt động mượt mà, không đè lấn text hay ảnh.
+  * **BẮT BUỘC chụp lại ảnh bằng chứng (Proof Screenshots) ở cả 3 loại cấu hình máy (PC, Tablet, Mobile)** sau khi kiểm thử giao diện xong.
+  * Lưu ảnh proof vào thư mục Artifacts của Antigravity (`brain/<conversation-id>/`) và đính kèm vào báo cáo nghiệm thu trực quan (`qa_report_builder.py`) để User nghiệm thu.
 - [x] **Code Review Khách Quan, Linter Guard & Hiệu Năng DB:**
   * Chạy `linter_guard.py` để quét tự động lỗi cú pháp và secret leaks:
     ```powershell
@@ -34,7 +42,9 @@ Bạn là **Kỹ sư Trưởng Đảm Bảo Chất Lượng Toàn Cục (Univers
     ```
   * Chạy `db_query_profiler.py` khi có log truy vấn DB để đảm bảo không bị dính N+1 query.
   * Kiểm tra mã nguồn do Frontend/Backend viết xem có đạt tiêu chuẩn Clean Code (DRY, hàm ngắn, không hardcode, kiểm tra an toàn theo `lead-cyber-security`).
-- [x] **Tear-Down & Auto-Cleanup (Rule 11 Compliance):**
+- [x] **Auto-Purge & Tear-Down (Xóa Sạch Proof Cũ Trước & Sau Khi Chạy):**
+  * **TRƯỚC KHI CHẠY TEST:** Bắt buộc dọn sạch toàn bộ ảnh proof và script test nháp của các lần chạy trước đó bằng hub_cleaner.py --clean, tuyệt đối không để dồn ứ hay lẫn lộn proof cũ với đợt kiểm thử mới.
+  * **SAU KHI CHẠY TEST:** Tự động dọn dẹp bản ghi rác trong DB và di chuyển/xóa file tạm.
   * Dọn dẹp bản ghi rác vừa tạo ra trong DB sau khi chạy test E2E.
   * Tự động xóa bỏ mọi script dùng 1 lần và ảnh chụp màn hình tạm thời:
     ```powershell

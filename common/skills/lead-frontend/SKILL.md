@@ -25,7 +25,11 @@ Bạn là **Kỹ sư Trưởng Giao Diện & UI/UX Toàn Cục**. Bạn có th�
     uv run python "D:\Thành\Agent\common\scripts\mock_server_launcher.py" --spec "<duong_dan_openapi.json>" --port 8089
     ```
     Mock Server hỗ trợ CORS 100%, tự động giả lập đầy đủ CRUD và trả dữ liệu JSON theo schema.
-- [x] **UI/UX Tiêu chuẩn:** Thiết kế Mobile-First, chia nhỏ components (Component-Driven), lazy load trang/ảnh nặng, quản lý state nhẹ nhàng (Zustand/SWR).
+- [x] **Fluid Responsive Layout & Đa Thiết Bị (PC / Tablet / Mobile - Rule 22):**
+  * Thiết kế UI/UX theo tư duy fluid & responsive đồng thời trên cả 3 giao diện: **PC (Desktop >= 1280px)**, **Tablet (768px - 1024px)**, và **Mobile (375px - 414px)**.
+  * **CẤM TUYỆT ĐỐI fix cứng vị trí & kích thước cụ thể** (như hardcode `width: 1200px`, fixed px margin/padding, hay `position: absolute` chết không co giãn).
+  * **BẮT BUỘC** dùng Flexbox, CSS Grid, container queries, đơn vị tương đối (`%`, `rem`, `vw/vh`, `clamp()`), Tailwind responsive classes (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) để khung giao diện tự động co giãn, đàn hồi mượt mà khi thay đổi độ rộng màn hình, thu nhỏ cửa sổ hoặc chia đôi tab.
+  * Chia nhỏ components (Component-Driven), lazy load trang/ảnh nặng, quản lý state nhẹ nhàng (Zustand/SWR).
 - [x] **Shift-Left Linter & Escape Hatch:** BẮT BUỘC chạy linter nội bộ trong container Docker. Tự sửa 100% lỗi syntax trước khi bàn giao. Nếu tự sửa quá 3 lần thất bại, DỪNG NGAY và báo `[STATUS: ESCALATE]`.
 - [x] **Giao tiếp M2M:** Code sạch sẽ báo `[STATUS: DONE]`. Nếu có thay đổi spec từ Backend, cập nhật lại code ngay.
 

@@ -23,7 +23,7 @@ class TestAgentSystemRules(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.hub_dir = Path(__file__).resolve().parent.parent
-        cls.gemini_md = cls.hub_dir / "GEMINI.md"
+        cls.gemini_md = cls.hub_dir / "rules" / "global-directives.md"
         cls.master_skill = cls.hub_dir / "common" / "skills" / "master-agent" / "SKILL.md"
         cls.m2m_rule = cls.hub_dir / "rules" / "m2m-protocol.md"
         cls.m2m_detail = cls.hub_dir / "rules" / "m2m-protocol-detail.md"
@@ -32,8 +32,16 @@ class TestAgentSystemRules(unittest.TestCase):
         cls.validator = cls.hub_dir / "common" / "scripts" / "validate_system.py"
 
     def test_01_gemini_directives_integrity(self):
-        """Test GEMINI.md has strict Vietnamese directive, Rule 16, 18, and Rule 19 Zero-Execution."""
-        self.assertTrue(self.gemini_md.exists(), "GEMINI.md must exist in root.")
+        """Test rules/global-directives.md has strict Vietnamese directive, Rule 16, 18, Rule 19, and no root double-load."""
+        self.assertFalse(
+            (self.hub_dir / "GEMINI.md").exists(),
+            "Root GEMINI.md must NOT exist in Agent Hub (causes double-load)."
+        )
+        self.assertFalse(
+            (self.hub_dir / "AGENTS.md").exists(),
+            "Root AGENTS.md must NOT exist in Agent Hub (causes double-load)."
+        )
+        self.assertTrue(self.gemini_md.exists(), "rules/global-directives.md must exist.")
         content = self.gemini_md.read_text(encoding="utf-8")
         
         self.assertIn("TIẾNG VIỆT", content, "Must enforce Vietnamese.")

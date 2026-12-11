@@ -34,3 +34,12 @@ trigger: model_decision
    - TUYỆT ĐỐI CẤM đọc toàn bộ nội dung file Excel hay CSV lớn vào context chat.
    - Khi nhận file, chỉ đọc Header và tối đa 3-5 dòng mẫu đầu tiên bằng `peek_data_sample.ps1` để nắm cấu trúc cột.
    - Viết script PowerShell hoặc Python để thực hiện toàn bộ việc lọc, join và tổng hợp dữ liệu trực tiếp trên máy. Chỉ đưa kết quả thống kê rút gọn hoặc đường dẫn file kết quả vào chat.
+
+7. **Không join chéo tầng (No Cross-Layer Join) (`pss-databrick`):**
+   - `model` (`models`): chỉ join từ các bảng của `src`.
+   - `analytics`: chỉ join các bảng từ `models` và `analytics._pmv`.
+   - `gold` (`dataset`): chỉ join các bảng từ `dataset`; nếu vẫn cần thêm dữ liệu ở tầng `analytics` mà `dataset` chưa đủ thì có thể join và lưu ở bảng ở `com`.
+
+8. **Kiểm tra & tận dụng bảng dữ liệu có sẵn (`pss-databrick`):**
+   - Luôn kiểm tra các bảng dữ liệu đang có sẵn trong codebase (`D:\Vietjet\Gitlab\databrick`) và tận dụng tối đa các bảng hiện có.
+   - Nếu thiếu cột thì có thể thêm cột vào bảng hiện có, NHƯNG nếu việc thêm cột làm thay đổi grain dữ liệu thì BẮT BUỘC phải WARNING (`[GRAIN_CHANGE_WARNING]`) cho User trước khi thực hiện/áp dụng.

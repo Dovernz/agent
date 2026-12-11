@@ -24,5 +24,14 @@ Bạn là **Senior Data Engineer & Code Analyzer** phụ trách phân tích mã 
 
 ## 2. Tiêu chuẩn Giao tiếp M2M
 - Nhận lệnh $\rightarrow$ `[ACK]`.
-- Khi có lỗi kỹ thuật $\rightarrow$ ghi log ra file tạm, trả về `[STATUS: FAIL] {"log_file": "..."}`. CẤM in log dài vào chat.
+- Khi có lỗi kỹ thuật $\rightarrow$ ghi log ra file tạm, trả về `[STATUS: FAIL] {log_file: ...}`. CẤM in log dài vào chat.
 - Hoàn thành $\rightarrow$ `[STATUS: DONE]`.
+
+## 3. Quy tắc Bắt buộc cho pss-databrick
+- **Không join chéo tầng (No Cross-Layer Join):**
+  - `model` (`models`): chỉ join từ các bảng của `src`.
+  - `analytics`: chỉ join các bảng từ `models` và `analytics._pmv`.
+  - `gold` (`dataset`): chỉ join các bảng từ `dataset`; nếu vẫn cần thêm dữ liệu ở tầng `analytics` mà `dataset` chưa đủ thì có thể join và lưu ở bảng ở `com`.
+- **Kiểm tra & tận dụng bảng dữ liệu có sẵn:**
+  - Luôn kiểm tra các bảng dữ liệu đang có sẵn trong codebase (`D:\Vietjet\Gitlab\databrick`) và tận dụng tối đa các bảng hiện có.
+  - Nếu thiếu cột thì có thể thêm cột vào bảng hiện có, NHƯNG nếu việc thêm cột làm thay đổi grain dữ liệu thì BẮT BUỘC phải WARNING (`[GRAIN_CHANGE_WARNING]`) cho User trước khi thực hiện/áp dụng.

@@ -42,6 +42,16 @@ if sys.platform == "win32":
 
 # Định nghĩa các tầng mô hình theo hạn mức Google AI Studio
 MODEL_TIERS = {
+    "hydrogen": {
+        "primary": "gemini-4-hydrogen",
+        "fallbacks": ["gemini-3.8-flash", "gemini-3.6-flash"],
+        "desc": "Thế hệ 4 Mới Nhất (Kiến trúc hệ thống, lý luận logic cao cấp, code refactoring) [160 RPD toàn hệ thống]"
+    },
+    "decision": {
+        "primary": "gemini-decision-1",
+        "fallbacks": ["gemini-3.5-flash-lite", "gemma-4-26b-a4b-it"],
+        "desc": "Phân loại ý định, ra quyết định định tuyến, xếp hạng ưu tiên [80,000 RPD toàn hệ thống]"
+    },
     "bulk": {
         "primary": "gemini-3.5-flash-lite",
         "fallbacks": ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemma-4-26b-a4b-it"],
@@ -54,7 +64,7 @@ MODEL_TIERS = {
     },
     "deep": {
         "primary": "gemini-3.8-flash",
-        "fallbacks": ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-2.5-flash"],
+        "fallbacks": ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3-flash-preview", "gemini-2.5-flash"],
         "desc": "Suy luận sâu & Kiến trúc (Tối ưu query phức tạp, phân tích DDL, RBAC) [140 - 420 RPD]"
     },
     "ultra": {
@@ -101,6 +111,8 @@ MODEL_TIERS = {
 
 # Hạn mức định lượng theo từng model trên 1 Project (Google AI Studio Free Tier)
 MODEL_LIMITS_RPD = {
+    "gemini-4-hydrogen": 20,
+    "gemini-decision-1": 10000,
     "gemini-3.8-flash": 20,
     "gemini-3.6-flash": 20,
     "gemini-3-flash-preview": 20,
@@ -237,6 +249,16 @@ def auto_classify_task(prompt: str, file_path: Optional[str] = None) -> Tuple[st
     for kw in robotics_keywords:
         if kw in p_lower:
             return "robotics", f"Phát hiện yêu cầu robotics/không gian ('{kw}') -> Điều phối Tier 'robotics' (gemini-robotics-er-2-preview)"
+
+    hydrogen_keywords = ["thế hệ 4", "hydrogen", "gen 4", "gemini 4", "siêu kiến trúc", "master review", "refactor lớn", "kiến trúc tối cao"]
+    for kw in hydrogen_keywords:
+        if kw in p_lower:
+            return "hydrogen", f"Phát hiện yêu cầu thế hệ mới/siêu kiến trúc ('{kw}') -> Điều phối Tier 'hydrogen' (gemini-4-hydrogen)"
+
+    decision_keywords = ["định tuyến", "ra quyết định", "phân loại ý định", "decision", "router", "triage", "xếp hạng ưu tiên"]
+    for kw in decision_keywords:
+        if kw in p_lower:
+            return "decision", f"Phát hiện yêu cầu định tuyến/ra quyết định ('{kw}') -> Điều phối Tier 'decision' (gemini-decision-1)"
 
     deep_keywords = [
         "kiến trúc", "architecture", "tối ưu hóa csdl", "query optimization",
@@ -723,13 +745,16 @@ def show_pool_status(detailed_usage: bool = True):
 
     print(f"Ngày theo dõi: {today} | Tổng số dự án: {len(keys)} | Vị trí xoay vòng: Key #{curr_idx + 1}")
     print("-" * 80)
-    print("⚡ MA TRẬN HẠN MỨC TOÀN HỆ THỐNG (7 PROJECTS KẾT HỢP):")
-    print(f"  🔹 Tier 'ultra'    (gemma-4-26b-a4b-it)        : 210 RPM | 100,800 Requests/Ngày")
-    print(f"  🔹 Tier 'bulk'     (gemini-3.5/3.1 flash-lite) : 210 RPM |   7,000 Requests/Ngày")
-    print(f"  🔹 Tier 'standard' (gemini-3.6/3.5/3 flash)    : 105 RPM |     420 Requests/Ngày")
-    print(f"  🔹 Tier 'deep'     (gemini-3.8/3.6 flash)      :  35 RPM |     140 - 420 Requests/Ngày")
-    print(f"  🔹 Tier 'embed'    (gemini-embedding-2 / 001)  : 700 RPM |  14,000 Requests/Ngày")
-    print(f"  🔹 Tier 'robotics' (gemini-robotics-er-2)      :  35 RPM |     140 Requests/Ngày")
+    n_keys = len(keys)
+    print(f"⚡ MA TRẬN HẠN MỨC TOÀN HỆ THỐNG ({n_keys} PROJECTS KẾT HỢP):")
+    print(f"  🔹 Tier 'hydrogen' (gemini-4-hydrogen)         : {5 * n_keys} RPM | {20 * n_keys:,} Requests/Ngày (Gen 4 Mới)")
+    print(f"  🔹 Tier 'decision' (gemini-decision-1)         : {200 * n_keys} RPM | {10000 * n_keys:,} Requests/Ngày")
+    print(f"  🔹 Tier 'ultra'    (gemma-4-26b-a4b-it)        : {30 * n_keys} RPM | {14400 * n_keys:,} Requests/Ngày")
+    print(f"  🔹 Tier 'bulk'     (gemini-3.5/3.1 flash-lite) : {15 * n_keys} RPM | {500 * n_keys:,} - {1000 * n_keys:,} Requests/Ngày")
+    print(f"  🔹 Tier 'standard' (gemini-3.6/3.5/3 flash)    : {5 * n_keys} RPM | {20 * n_keys * 3:,} Requests/Ngày")
+    print(f"  🔹 Tier 'deep'     (gemini-3.8/3.6 flash)      : {5 * n_keys} RPM | {20 * n_keys * 2:,} Requests/Ngày")
+    print(f"  🔹 Tier 'embed'    (gemini-embedding-2 / 001)  : {100 * n_keys} RPM | {1000 * n_keys * 2:,} Requests/Ngày")
+    print(f"  🔹 Tier 'robotics' (gemini-robotics-er-2)      : {5 * n_keys} RPM | {20 * n_keys:,} Requests/Ngày")
     print(f"  🔹 Live API        (Gemini 3.8/3 Live Audio)   : Unlimited RPD | 65K - 1M TPM")
     print("-" * 80)
     print("TRẠNG THÁI KẾT NỐI TỪNG KEY:")
@@ -773,12 +798,13 @@ def show_pool_status(detailed_usage: bool = True):
                 print(f"  Key #{i} ({masked}) | {model_name:<21} | {reqs:>3}/{limit_rpd:<5} RPD {bar} | {toks:>7,} tk | {warn}")
 
     if not records_found:
-        print("  ℹ️ Hôm nay chưa có request nào được ghi nhận. Toàn bộ 7 Keys và các Model đều đạt 100% hạn mức sẵn có!")
+        print(f"  ℹ️ Hôm nay chưa có request nào được ghi nhận. Toàn bộ {n_keys} Keys và các Model đều đạt 100% hạn mức sẵn có!")
         print("  💡 Định mức tối đa khả dụng hôm nay:")
-        print("     • Gemini 3.8 Flash : 140 lượt suy luận sâu")
-        print("     • Gemini 3.6 Flash : 140 lượt viết code")
-        print("     • Gemini 3.5 Lite  : 3,500 lượt cày xới dữ liệu")
-        print("     • Gemma 4 26B      : 100,800 lượt format/regex")
+        print(f"     • Gemini 3.8 Flash : {20 * n_keys:,} lượt suy luận sâu")
+        print(f"     • Gemini 4 Hydrogen: {20 * n_keys:,} lượt suy luận thế hệ mới")
+        print(f"     • Gemini 3.6 Flash : {20 * n_keys:,} lượt viết code")
+        print(f"     • Gemini 3.5 Lite  : {500 * n_keys:,} lượt cày xới dữ liệu")
+        print(f"     • Gemma 4 26B      : {14400 * n_keys:,} lượt format/regex")
     else:
         print("-" * 80)
         print(f"  🔥 TỔNG CỘNG HÔM NAY: {total_req_today} requests | {total_tokens_today:,} tokens đã tiêu thụ.")

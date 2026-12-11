@@ -1,13 +1,20 @@
 # Project Checkpoint: dental-project (Phòng Khám Nha Khoa Minh Sinh)
 
-- **Cập nhật lần cuối:** 2026-11-06 15:40
+- **Cập nhật lần cuối:** 2026-11-16 08:58
 - **Trạng thái hiện tại:** 
-  - Đang ở nhánh Git `wordpress_udpate` (Mã nguồn đã commit sạch sẽ, không merge với master).
-  - Toàn bộ 4 phân hệ (Booking Web, EMR 32 Răng, Django Unfold Admin, WordPress CMS) đã được đồng bộ nhận diện thương hiệu và hoạt động trơn tru 100%.
+  - Đang ở nhánh Git `main` (Mã nguồn đã commit sạch sẽ và push lên `origin/main`).
+  - Toàn bộ 4 phân hệ (Booking Web, EMR 32 Răng, Django Unfold Admin, WordPress CMS) đã được đồng bộ, tối ưu hoàn chỉnh.
 
 ---
 
 ## 📌 Các Mốc Tính Năng Đã Hoàn Thành (Milestone Progress)
+
+5. **Đồng Bộ Cơ Sở Động, Quản Lý Khung Giờ & Dark Mode Admin (2026-11-16):**
+   - **Đồng bộ Cơ sở Động (Dynamic Clinics):** Danh sách cơ sở trên web đặt lịch (`/dat-lich/`) fetch 100% động từ Django API `/api/clinics/`. Thêm/sửa cơ sở trong Django Admin lập tức hiển thị ngoài web kèm hotline, địa chỉ và Google Maps tương ứng.
+   - **Quản lý Slot & Capacity tự động:** Slot giờ nào kín (active bookings >= total_chairs của cơ sở) tự động hiển thị màu xám, disabled, nhãn "Đã kín". Khi hủy ('cancelled') hoặc xong sớm ('completed'), slot lập tức được giải phóng ("Còn X chỗ").
+   - **Tối ưu Giao diện Chọn Dịch vụ:** Mở rộng container Bước 1, bỏ giới hạn scroll cũ (`max-height: 250px`), thiết kế grid thoáng đãng, card sắc nét, responsive đa thiết bị.
+   - **Dark Mode Admin Lịch Ngày (`/admin/operations/dailyschedule/`):** Hoàn thiện dark mode cho các nút filter ("Sắp tới", "Đã xong", "Đã hủy"), selector cơ sở và date input đồng bộ 100% với giao diện Unfold.
+
 
 1. **Đồng Bộ Giao Diện Header / Footer (WordPress & Booking Portal):**
    - Đồng bộ hoàn toàn Header và Footer của Cổng đặt lịch (`/booking/` và `/booking/success/`) theo WordPress Theme `minhsinh-dental`.

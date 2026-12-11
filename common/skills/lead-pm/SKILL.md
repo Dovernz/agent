@@ -47,13 +47,13 @@ description: >-
 - **Tín hiệu:** Đợi `[STATUS: DONE]`.
 
 ### 3. Phase 2: Phát Triển Đa Luồng Song Song (Dev Squad)
-- **Frontend Lead:** Universal `lead-frontend` (`EnableSubagentTools: true`) $\rightarrow$ tạo UI components theo OpenAPI spec.
+- **Frontend Lead:** Universal `lead-frontend` (`EnableSubagentTools: true`) $\rightarrow$ tạo UI components theo OpenAPI spec, layout fluid responsive PC/Tablet/Mobile không fix cứng vị trí/kích thước (Rule 22).
 - **Backend Lead:** Universal `lead-backend` (`EnableSubagentTools: true`) $\rightarrow$ sinh API views, serializers, models qua `hub gemini` / `hub gemini --batch`, chạy DB migration & seed trong Docker.
 - *Nếu phát hiện sai lệch API Spec:* Gửi ngay tín hiệu `[SPEC_CHANGED]` cho Frontend Lead để đồng bộ.
 
 ### 4. Phase 3: Rà Soát An Ninh & Kiểm Thử Toàn Diện (QA & Security)
 - **Cyber Security Lead:** Universal `lead-cyber-security` $\rightarrow$ rà soát OWASP Top 10, quét lộ lọt API key/bí mật, audit lỗ hổng thư viện.
-- **QA Lead:** Universal `lead-qa` $\rightarrow$ chạy test matrix (`hub test`) trong Docker container, đối chiếu kết quả với tiêu chí AC của Phase 0.
+- **QA Lead:** Universal `lead-qa` $\rightarrow$ chạy test matrix (`hub test`) trong Docker container, đối chiếu kết quả với tiêu chí AC của Phase 0, nghiệm thu giao diện trên cả 3 cấu hình PC/Tablet/Mobile kèm 3 ảnh proof (Rule 22).
 
 ### 5. Phase 4: Đóng Gói Bàn Giao & GitOps (Delivery)
 - Kích hoạt `gitops-gatekeeper` rà soát git diff, kiểm tra secret leak và soạn thảo Conventional Commit message chuẩn mực cho User.

@@ -31,6 +31,13 @@ param(
 
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not (Test-Path "$ScriptDir\common\scripts")) {
+    if ($env:AGENT_HUB -and (Test-Path "$env:AGENT_HUB\common\scripts")) {
+        $ScriptDir = $env:AGENT_HUB
+    } elseif (Test-Path "D:\Thành\Agent\common\scripts") {
+        $ScriptDir = "D:\Thành\Agent"
+    }
+}
 
 
 
@@ -156,7 +163,7 @@ switch ($Command.ToLower()) {
 
     "sync" {
 
-        # Đồng bộ GEMINI.md master vào tất cả workspace của các project Antigravity
+        # Đồng bộ rules/global-directives.md -> Global Plugin (~/.gemini/config/plugins/agent-core/rules/GEMINI.md)
 
         uv run python "$ScriptDir\common\scripts\sync_rules.py" @RemainingArgs
 
@@ -164,6 +171,10 @@ switch ($Command.ToLower()) {
 
     "package" {
         uv run python "$ScriptDir\common\scripts\package_web_app.py" @RemainingArgs
+    }
+
+    "setup" {
+        uv run python "$ScriptDir\common\scripts\setup_machine.py" @RemainingArgs
     }
 
     default {
@@ -214,7 +225,7 @@ switch ($Command.ToLower()) {
 
         Write-Host "  .\hub.ps1 validate        Kiểm tra tính hợp lệ 100% của toàn bộ 25 skills và 7 dự án" -ForegroundColor Green
 
-        Write-Host "  .\hub.ps1 sync [--force]  Đồng bộ GEMINI.md rules vào tất cả workspace của các dự án" -ForegroundColor Green
+        Write-Host "  .\hub.ps1 sync [--check]  Đồng bộ rules/global-directives.md -> Global Plugin" -ForegroundColor Green
         Write-Host "  .\hub.ps1 package [args]   Đóng gói web 1-click standalone cho user test kèm lock key" -ForegroundColor Green
 
         Write-Host "=================================================================" -ForegroundColor Cyan

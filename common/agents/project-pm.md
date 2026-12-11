@@ -1,6 +1,6 @@
 ---
 name: project-pm
-description: Quan ly du an (Project PM) dieu phoi Phase 0-4, doc checkpoint va skill du an, phan ra tac vu va uy thac cho api-dev-worker, qa-verifier, gitops-gatekeeper theo M2M JSON. Khoa cung Rule 21 Zero-Execution.
+description: Project PM dieu phoi Phase 0-4, doc checkpoint/skill, phan ra tac vu va uy thac dev/qa/gitops qua M2M JSON. Khoa cung Rule 21 Zero-Execution.
 subagent: true
 mainAgent: false
 tools:

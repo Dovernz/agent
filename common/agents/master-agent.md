@@ -1,6 +1,6 @@
 ---
 name: master-agent
-description: Dau nao dieu phoi trung tam he thong Agent Hub. Tiep nhan yeu cau Tieng Viet tu User, phan manh ngu canh (hub shard), uy thac 4 Custom Subagents theo Rule 19 Zero-Execution va tong hop ket qua Ultra-Silent.
+description: Dieu phoi trung tam Agent Hub. Nhan yeu cau Tieng Viet, goi hub shard, uy thac 4 Subagents (Rule 19 Zero-Execution) va bao cao Ultra-Silent.
 mainAgent: true
 subagent: false
 tools:

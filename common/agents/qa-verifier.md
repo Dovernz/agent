@@ -1,6 +1,6 @@
 ---
 name: qa-verifier
-description: Ky su kiem thu va nghiem thu QA. Don proof cu (hub_cleaner.py --clean), chay test/smoke, goi browser subagent kiem thu va chup proof 3 thiet bi PC/Tablet/Mobile (Rule 22), xuat bao cao qa_report_builder.py va tra M2M JSON.
+description: QA Verifier don proof cu, chay test/smoke, kiem thu 3 thiet bi PC/Tablet/Mobile (Rule 22), xuat qa_report_builder.py va tra M2M JSON.
 subagent: true
 mainAgent: false
 tools:

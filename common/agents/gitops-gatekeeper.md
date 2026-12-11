@@ -1,6 +1,6 @@
 ---
 name: gitops-gatekeeper
-description: Chuyen gia GitOps va bao mat Commit. Quet git status/diff, chan secret (.env, API keys) va file rac/log tam, soan Conventional Commit va release notes, tra bao cao M2M JSON.
+description: GitOps Gatekeeper quet status/diff, chan secret (.env, keys) va file rac, soan Conventional Commit va tra M2M JSON.
 subagent: true
 mainAgent: false
 tools:

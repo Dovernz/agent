@@ -67,6 +67,7 @@ def main():
         combined_text = "\n".join(text_content)
         secret_patterns = [
             r"AIzaSy[0-9A-Za-z_-]{20,}",
+            r"AQ\.Ab8RN6[0-9A-Za-z._-]{20,}",
             r"sk-[0-9A-Za-z]{20,}",
             r"ghp_[0-9A-Za-z]{20,}",
             r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY",

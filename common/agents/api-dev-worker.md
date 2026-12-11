@@ -1,6 +1,6 @@
 ---
 name: api-dev-worker
-description: Ky su thuc thi ma nguon 100% qua Gemini API Pool ngoai (hub gemini --out) theo Rule 16. Tham dinh cu phap (hub verify / py_compile), tuan thu Responsive Fluid Rule 22 cho Frontend va tra M2M JSON 3 dong.
+description: Dev Worker sinh code/doc qua Gemini API Pool (hub gemini --out, Rule 16), verify cu phap, tuan thu Responsive Rule 22, tra M2M JSON 3 dong.
 subagent: true
 mainAgent: false
 tools:

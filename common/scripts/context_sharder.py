@@ -43,20 +43,22 @@ SHARDS_DEFINITION = {
     },
     "universal": {
         "name": "Universal Squad",
-        "description": "Nạp toàn bộ 10 kỹ năng Universal Squad (PM, BA, Architect, Backend, Frontend, QA, Security, Gatekeeper, Search).",
+        "description": "Nạp Universal Squad tinh gọn (loại bỏ master-agent/gitops-gatekeeper đã có trong Custom Agents).",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "web-search-interactive", "app-packager"]
             }
         ],
         "keywords": ["universal", "squad", "backend", "frontend", "architect", "qa test", "bảo mật", "security"]
     },
     "dental": {
         "name": "Minh Sinh Dental Project",
-        "description": "Nạp Master + Dental PM Orchestrator + Universal Squad cho phát triển phòng khám nha khoa.",
+        "description": "Nạp Dental PM Orchestrator + Universal Squad tinh gọn cho phát triển phòng khám nha khoa.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "app-packager"]
             },
             {
                 "path": "projects/dental-project/skills"
@@ -66,10 +68,11 @@ SHARDS_DEFINITION = {
     },
     "vietjet": {
         "name": "Vietjet All-in-One",
-        "description": "Nạp Master + toàn bộ mảng Vietjet (Ancillary, Airflow, BRD) và Universal Squad.",
+        "description": "Nạp toàn bộ mảng Vietjet (Ancillary, Airflow, BRD) + kỹ năng Data/Backend lõi.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["databricks-sql-runner", "lead-architect", "lead-backend", "lead-qa", "web-search-interactive"]
             },
             {
                 "path": "projects/vietjet-ancillary/skills"
@@ -85,10 +88,11 @@ SHARDS_DEFINITION = {
     },
     "vietjet-ancillary": {
         "name": "Vietjet Ancillary & Databricks",
-        "description": "Nạp Master + Vietjet Ancillary PM, Catalog Inspector, Code Analyzer, Excel Builder, Policy Reader.",
+        "description": "Nạp Vietjet Ancillary PM, Catalog Inspector, Code Analyzer, Excel Builder, Policy Reader + Databricks SQL.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["databricks-sql-runner", "lead-backend", "lead-qa"]
             },
             {
                 "path": "projects/vietjet-ancillary/skills"
@@ -98,21 +102,22 @@ SHARDS_DEFINITION = {
     },
     "databricks-sql": {
         "name": "Databricks SQL Runner & Analyst",
-        "description": "Nạp Master + GitOps + Databricks SQL Runner để chạy, test và đối chiếu query SQL qua Docker.",
+        "description": "Nạp Databricks SQL Runner tinh gọn để chạy, test và đối chiếu query SQL qua Docker.",
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["master-agent", "gitops-gatekeeper", "databricks-sql-runner"]
+                "include_only": ["databricks-sql-runner"]
             }
         ],
         "keywords": ["databricks sql", "sql warehouse", "metric view", "đối chiếu view", "chạy query", "databricks-sql", "query databricks", "databrick_query"]
     },
     "vietjet-airflow": {
         "name": "Vietjet Airflow Infrastructure",
-        "description": "Nạp Master + Vietjet Airflow PM Orchestrator (DAGs, TaskFlow, Celery, Docker ports 8080/5434).",
+        "description": "Nạp Vietjet Airflow PM Orchestrator (DAGs, TaskFlow, Celery, Docker ports 8080/5434) + Backend/QA.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["lead-architect", "lead-backend", "lead-qa"]
             },
             {
                 "path": "projects/vietjet-airflow/skills"
@@ -122,10 +127,11 @@ SHARDS_DEFINITION = {
     },
     "vietjet-brd": {
         "name": "Vietjet BRD & Business Analysis",
-        "description": "Nạp Master + Vietjet BRD Architect (Soạn thảo BRD Word docx chuẩn Vietjet Air).",
+        "description": "Nạp Vietjet BRD Architect (Soạn thảo BRD Word docx chuẩn Vietjet Air) + BA/Web Search.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["lead-ba", "web-search-interactive"]
             },
             {
                 "path": "projects/vietjet-brd/skills"
@@ -135,10 +141,11 @@ SHARDS_DEFINITION = {
     },
     "pc-builder": {
         "name": "PC Builder Architect",
-        "description": "Nạp Master + PC Builder Specialist (Tư vấn cấu hình máy tính, check tương thích, so sánh giá VN).",
+        "description": "Nạp PC Builder Specialist + Web Search & Deal Hunter (kiểm tra tương thích, so sánh giá VN).",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["web-search-interactive", "deal-hunter"]
             },
             {
                 "path": "projects/pc-builder/skills"
@@ -148,11 +155,8 @@ SHARDS_DEFINITION = {
     },
     "supervisor": {
         "name": "Agent Supervisor & Token Auditor",
-        "description": "Nạp Master + Supervisor Orchestrator, Token Cost Profiler, Performance Evaluator, Skill Meta-Optimizer.",
+        "description": "Nạp Supervisor Orchestrator, Token Cost Profiler, Performance Evaluator, Skill Meta-Optimizer (0 common/skills thừa).",
         "entries": [
-            {
-                "path": "common/skills"
-            },
             {
                 "path": "projects/agent-supervisor/skills"
             }
@@ -161,10 +165,11 @@ SHARDS_DEFINITION = {
     },
     "translate": {
         "name": "GeminiTrans Realtime & Multimodal",
-        "description": "Nạp Master + GeminiTrans PM Orchestrator (Dịch văn bản, tài liệu, transcribe giọng nói và phụ đề video/phim realtime).",
+        "description": "Nạp GeminiTrans PM Orchestrator + Dev/QA/Packager tinh gọn.",
         "entries": [
             {
-                "path": "common/skills"
+                "path": "common/skills",
+                "include_only": ["lead-backend", "lead-frontend", "lead-qa", "app-packager"]
             },
             {
                 "path": "projects/translate-project/skills"

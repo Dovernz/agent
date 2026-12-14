@@ -55,6 +55,12 @@ switch ($Command.ToLower()) {
 
     }
 
+    "health" {
+
+        uv run python "$ScriptDir\common\scripts\weekly_health_report.py" @RemainingArgs
+
+    }
+
     "clean" {
 
         $target = if ($RemainingArgs.Count -gt 0) { $RemainingArgs[0] } else { "." }
@@ -190,6 +196,8 @@ switch ($Command.ToLower()) {
         Write-Host "  .\hub.ps1 status          Xem bảng điều khiển tiến độ Git và checkpoint các dự án" -ForegroundColor Green
 
         Write-Host "  .\hub.ps1 doctor          Kiểm tra toàn diện Docker, ports, Git, token watchdog" -ForegroundColor Green
+
+        Write-Host "  .\hub.ps1 health          Báo cáo sức khỏe tổng hợp định kỳ (sync, validate, doctor, pool, shard)" -ForegroundColor Green
 
         Write-Host "  .\hub.ps1 smoke           Kiểm tra tức thì (0.5s) HTTP/TCP endpoints các dịch vụ và containers" -ForegroundColor Green
 

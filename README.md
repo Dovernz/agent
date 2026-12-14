@@ -120,6 +120,7 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 | :--- | :--- | :--- |
 | `hub status` | Xem dashboard tiến độ Git & checkpoint tất cả dự án | `hub_status.py` |
 | `hub doctor` | Bác sĩ kiểm toán Docker, ports, Git, token watchdog | `hub_doctor.py` |
+| `hub health` | Báo cáo sức khỏe định kỳ tổng hợp (`sync`, `validate`, `doctor`, pool, shard) | `weekly_health_report.py` |
 | `hub smoke` | Kiểm tra tức thì (0.5s) HTTP/TCP endpoints toàn bộ dịch vụ & containers | `smoke_test_runner.py` |
 | `hub gemini` | Chạy tác vụ nặng qua Gemini API ngoài (0đ, 7 keys pool, `--batch` đa luồng) | `gemini_offloader.py` |
 | `hub usage` | Bảng điều khiển & theo dõi hạn mức quota 7 keys và từng model | `gemini_offloader.py` |
@@ -138,6 +139,17 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 | `hub validate` | Kiểm tra tính toàn vẹn 100% của toàn bộ hệ thống | `validate_system.py` |
 | `hub sync` | Đồng bộ quy tắc GEMINI.md sang Global Plugin | `sync_rules.py` |
 | `hub setup` | Tự động thiết lập toàn bộ Agent Hub khi chuyển sang máy mới | `setup_machine.py` |
+
+---
+
+## ⚡ Dynamic Parallel Workflows (`common/workflows/`)
+
+Các workflow Python chạy song song qua công cụ `run_workflow` của Antigravity:
+
+| Workflow | Mục đích |
+| :--- | :--- |
+| `common/workflows/multi_angle_review.py` | Fan-out song song 3 góc nhìn (Security + Performance + Responsive Rule 22) và tổng hợp báo cáo |
+| `common/workflows/full_hub_audit.py` | Quét song song các dự án trong `projects/` để kiểm tra `checkpoint.md`, rule drift và token hotspots |
 
 ---
 

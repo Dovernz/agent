@@ -21,6 +21,7 @@ if "%1"=="" goto help
 if "%1"=="help" goto help
 if "%1"=="status" goto status
 if "%1"=="doctor" goto doctor
+if "%1"=="health" goto health
 if "%1"=="smoke" goto smoke
 if "%1"=="clean" goto clean
 if "%1"=="lint" goto lint
@@ -52,6 +53,10 @@ exit /b %ERRORLEVEL%
 
 :doctor
 uv run python "!SCRIPT_DIR!common\scripts\hub_doctor.py" %REST_ARGS%
+exit /b %ERRORLEVEL%
+
+:health
+uv run python "!SCRIPT_DIR!common\scripts\weekly_health_report.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
 :smoke
@@ -142,6 +147,7 @@ echo   Cac lenh tien ich nhanh:
 echo.
 echo   hub status          Xem bang dieu khien tien do Git va checkpoint cac du an
 echo   hub doctor          Kiem tra toan dien Docker, ports, Git, token watchdog
+echo   hub health          Bao cao suc khoe tong hop dinh ky (sync, validate, doctor, pool, shard)
 echo   hub smoke           Kiem tra tuc thi (0.5s) HTTP/TCP endpoints cac dich vu va containers
 echo   hub clean [path]    Don dep tap tin rac, script test va anh thua (Rule 11)
 echo   hub lint [path]     Kiem tra cu phap Python/JSON va quet lo secret

@@ -73,9 +73,11 @@ def main():
             print("{}")
             sys.exit(0)
 
-        # Run built-in compile in-memory
+        # Run built-in compile in-memory (allow top-level await for run_workflow scripts)
+        import ast
+        flags = ast.PyCF_ALLOW_TOP_LEVEL_AWAIT if "workflows" in os.path.normpath(file_path).lower().split(os.sep) else 0
         try:
-            compile(source_bytes, file_path, "exec")
+            compile(source_bytes, file_path, "exec", flags=flags)
         except (SyntaxError, ValueError) as e:
             line_no = getattr(e, "lineno", "unknown")
             msg = getattr(e, "msg", str(e))

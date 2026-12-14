@@ -12,6 +12,8 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # 1. UTF-8 safe stdout reconfiguration on Windows
@@ -216,46 +218,41 @@ def main() -> None:
 
     hub_dir = get_hub_dir(args.hub)
     scripts_dir = hub_dir / "common" / "scripts"
+    skip_tests = args.skip_tests or os.environ.get("HUB_HEALTH_SKIP_TESTS") == "1"
+    start_ts = time.perf_counter()
 
-    # Check 3a: sync_rules.py --check
-    code_sync, out_sync, err_sync = run_check(
-        scripts_dir / "sync_rules.py", ["--check"]
-    )
+    # Run independent checks in parallel while preserving fixed report ordering
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        fut_sync = executor.submit(run_check, scripts_dir / "sync_rules.py", ["--check"])
+        fut_val = executor.submit(run_check, scripts_dir / "validate_system.py", [])
+        fut_doc = executor.submit(run_check, scripts_dir / "hub_doctor.py", [])
+        fut_gem = executor.submit(run_check, scripts_dir / "gemini_offloader.py", ["--pool-status"])
+        fut_ctx = executor.submit(
+            run_check,
+            scripts_dir / "context_sharder.py",
+            ["--hub", str(hub_dir), "--list", "--json"],
+        )
+        fut_tests = None if skip_tests else executor.submit(run_unit_tests, hub_dir)
+
+        code_sync, out_sync, err_sync = fut_sync.result()
+        code_val, out_val, err_val = fut_val.result()
+        code_doc, out_doc, err_doc = fut_doc.result()
+        code_gem, out_gem, err_gem = fut_gem.result()
+        code_ctx, out_ctx, err_ctx = fut_ctx.result()
+        if fut_tests is None:
+            code_tests, test_metrics = 0, {"tests_run": 0, "skipped": True}
+        else:
+            code_tests, test_metrics = fut_tests.result()
+
+    elapsed_sec = round(time.perf_counter() - start_ts, 2)
     pass_sync = code_sync == 0
-
-    # Check 3b: validate_system.py
-    code_val, out_val, err_val = run_check(
-        scripts_dir / "validate_system.py", []
-    )
     pass_val = code_val == 0
     val_metrics = parse_validate_output(out_val, err_val)
-
-    # Check 3c: hub_doctor.py
-    code_doc, out_doc, err_doc = run_check(scripts_dir / "hub_doctor.py", [])
     pass_doc = code_doc == 0
     doc_metrics = parse_doctor_output(out_doc, err_doc)
-
-    # Check 3d: gemini_offloader.py --pool-status
-    code_gem, out_gem, err_gem = run_check(
-        scripts_dir / "gemini_offloader.py", ["--pool-status"]
-    )
     gem_metrics = parse_gemini_output(out_gem)
-
-    # Check 3e: context_sharder.py --hub <HUB_DIR> --list --json
-    code_ctx, out_ctx, err_ctx = run_check(
-        scripts_dir / "context_sharder.py",
-        ["--hub", str(hub_dir), "--list", "--json"],
-    )
     ctx_metrics = parse_sharded_context(out_ctx)
-
-    # Check 3f: Unit tests (python -m unittest discover -s tests -v)
-    skip_tests = args.skip_tests or os.environ.get("HUB_HEALTH_SKIP_TESTS") == "1"
-    if skip_tests:
-        code_tests, test_metrics = 0, {"tests_run": 0, "skipped": True}
-        pass_tests = True
-    else:
-        code_tests, test_metrics = run_unit_tests(hub_dir)
-        pass_tests = code_tests == 0
+    pass_tests = True if skip_tests else (code_tests == 0)
 
     # Requirement 5: Exit code 0 if sync, validate, doctor, and unit tests all PASS
     overall_pass = pass_sync and pass_val and pass_doc and pass_tests
@@ -264,6 +261,7 @@ def main() -> None:
         report_data = {
             "timestamp": datetime.datetime.now().isoformat(),
             "hub_dir": str(hub_dir),
+            "elapsed_sec": elapsed_sec,
             "overall_status": "PASS" if overall_pass else "FAIL",
             "checks": {
                 "sync_rules": {
@@ -305,7 +303,7 @@ def main() -> None:
         test_detail_str = "Skipped (nested run)" if skip_tests else f"{test_metrics.get('tests_run', 0)} test cases"
         lines = [
             f"### 🏥 Weekly Agent Health Report (`{'PASS' if overall_pass else 'FAIL'}`)",
-            f"**Hub:** `{hub_dir}`",
+            f"**Hub:** `{hub_dir}` | **Elapsed:** `{elapsed_sec}s`",
             "",
             "| Check | Status | Metrics / Key Details |",
             "| :--- | :---: | :--- |",

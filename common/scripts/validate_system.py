@@ -23,7 +23,8 @@ def main():
     agent_hub = os.path.dirname(root_dir)
     skills_json_path = os.path.join(agent_hub, "skills.json")
     
-    print(f"[*] Đang kiểm tra tính toàn vẹn hệ thống tại: {agent_hub}")
+    is_ci = os.environ.get("CI", "").strip().lower() == "true" or "--repo-only" in sys.argv
+    print(f"[*] Đang kiểm tra tính toàn vẹn hệ thống tại: {agent_hub}" + (" [CI/repo-only]" if is_ci else ""))
     errors = []
     warnings = []
     
@@ -33,7 +34,7 @@ def main():
         return
 
     global_skills_json_path = os.path.expanduser("~/.gemini/config/skills.json")
-    active_skills_path = global_skills_json_path if os.path.exists(global_skills_json_path) else skills_json_path
+    active_skills_path = skills_json_path if is_ci else (global_skills_json_path if os.path.exists(global_skills_json_path) else skills_json_path)
 
     with open(skills_json_path, 'r', encoding='utf-8') as f:
         json.load(f)
@@ -176,15 +177,18 @@ def main():
                     if not has_send_message:
                         errors.append(f"Tệp common/agents/{agent_file} có 'subagent: true' nhưng thiếu 'send_message' trong danh sách tools!")
 
-        if not os.path.exists(g_path):
+        if not is_ci and not os.path.exists(g_path):
             errors.append(f"Thiếu agent {agent_file} trong ~/.gemini/config/plugins/agent-core/agents/")
 
     json_files_to_check = [
         (os.path.join(agent_hub, "common", "plugin", "plugin.json"), True, "common/plugin/plugin.json"),
         (os.path.join(agent_hub, "common", "plugin", "hooks.json"), False, "common/plugin/hooks.json"),
-        (os.path.join(gemini_plugins_dir, "plugin.json"), True, "~/.gemini/config/plugins/agent-core/plugin.json"),
-        (os.path.join(gemini_plugins_dir, "hooks.json"), False, "~/.gemini/config/plugins/agent-core/hooks.json"),
     ]
+    if not is_ci:
+        json_files_to_check.extend([
+            (os.path.join(gemini_plugins_dir, "plugin.json"), True, "~/.gemini/config/plugins/agent-core/plugin.json"),
+            (os.path.join(gemini_plugins_dir, "hooks.json"), False, "~/.gemini/config/plugins/agent-core/hooks.json"),
+        ])
 
     for jpath, is_plugin_manifest, label in json_files_to_check:
         if not os.path.exists(jpath):
@@ -211,8 +215,11 @@ def main():
         dst_hs = os.path.join(gemini_plugins_dir, "scripts", hs)
         if not os.path.exists(src_hs):
             errors.append(f"Thiếu hook script nguồn: common/scripts/{hs}")
-        if not os.path.exists(dst_hs):
+        if not is_ci and not os.path.exists(dst_hs):
             errors.append(f"Thiếu hook script đồng bộ: ~/.gemini/config/plugins/agent-core/scripts/{hs}")
+
+    if is_ci:
+        print("[INFO] CI/repo-only mode: bỏ qua kiểm tra đồng bộ runtime ~/.gemini/config/")
 
     print("[+] Đã kiểm tra 6 Custom Agents, Plugin Manifests & 3 Lifecycle Hooks: HỢP LỆ")
 

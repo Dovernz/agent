@@ -174,6 +174,18 @@ class TestHubCore(unittest.TestCase):
         browser_session = getattr(server_mod, "_browser_session", {})
         self.assertIn("headless", browser_session)
 
+    def test_hub_doctor_docker_flag(self):
+        from unittest.mock import patch, MagicMock
+        doctor_mod = load_module_from_path(
+            "hub_doctor", REPO_ROOT / "common" / "scripts" / "hub_doctor.py"
+        )
+        fake_fail = MagicMock(returncode=1, stdout="", stderr="daemon not running")
+        with patch.object(doctor_mod.subprocess, "run", return_value=fake_fail):
+            res_default = doctor_mod.check_docker(require_docker=False)
+            self.assertEqual(res_default["status"], "WARN")
+            res_strict = doctor_mod.check_docker(require_docker=True)
+            self.assertEqual(res_strict["status"], "ERROR")
+
 
 if __name__ == "__main__":
     unittest.main()

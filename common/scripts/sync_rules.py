@@ -10,7 +10,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     except Exception:
         pass
 
-AGENT_HUB = Path(os.environ.get("AGENT_HUB", r"D:\Thành\Agent"))
+AGENT_HUB = Path(os.environ.get("AGENT_HUB", str(Path(__file__).resolve().parents[2])))
 SOURCE_GEMINI = AGENT_HUB / "rules" / "global-directives.md"
 SOURCE_AGENTS = AGENT_HUB / "common" / "agents"
 GLOBAL_PLUGIN_ROOT = Path.home() / ".gemini" / "config" / "plugins" / "agent-core"
@@ -40,6 +40,9 @@ def sync(check_only: bool = False) -> bool:
     if not GLOBAL_PLUGIN_RULES.exists():
         if not check_only:
             GLOBAL_PLUGIN_RULES.mkdir(parents=True, exist_ok=True)
+        elif os.environ.get("CI", "").strip().lower() == "true":
+            print("[INFO] CI mode: bỏ qua kiểm tra runtime ~/.gemini/config (source rules/agents hợp lệ).")
+            return True
         else:
             print(f"[MISSING] Thư mục plugin toàn cầu chưa tồn tại: {GLOBAL_PLUGIN_RULES}")
             return False

@@ -12,6 +12,7 @@ import sys
 import json
 import glob
 import socket
+import argparse
 import subprocess
 from pathlib import Path
 
@@ -82,12 +83,12 @@ def check_skills_integrity(agent_hub_dir):
         res["errors"].append(f"Lỗi kiểm tra kỹ năng: {e}")
     return res
 
-def check_docker():
+def check_docker(require_docker=False):
     res = {"status": "OK", "running_containers": [], "details": "Docker Daemon hoạt động bình thường"}
     try:
         v = subprocess.run(["docker", "version", "--format", "{{.Server.Version}}"], capture_output=True, text=True, timeout=5)
         if v.returncode != 0:
-            res["status"] = "ERROR"
+            res["status"] = "ERROR" if require_docker else "WARN"
             res["details"] = "Docker daemon không chạy hoặc không thể kết nối."
             return res
             
@@ -105,7 +106,7 @@ def check_docker():
                     "ports": parts[3] if len(parts) > 3 else ""
                 })
     except Exception as e:
-        res["status"] = "ERROR"
+        res["status"] = "ERROR" if require_docker else "WARN"
         res["details"] = f"Lỗi gọi docker: {e}"
     return res
 
@@ -321,6 +322,14 @@ def check_custom_agents_and_plugin(agent_hub_dir):
     return res
 
 def main():
+    parser = argparse.ArgumentParser(description="Unified Hub Doctor for Antigravity Agent Hub")
+    parser.add_argument(
+        "--require-docker",
+        action="store_true",
+        default=False,
+        help="Báo FAIL (exit 1) nếu Docker daemon đang tắt (mặc định chỉ cảnh báo WARN).",
+    )
+    args = parser.parse_args()
     root_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
     print("=" * 65)
@@ -344,8 +353,13 @@ def main():
         print(f"   [-] {err}")
         
     # 3. Docker Health
-    doc_res = check_docker()
-    doc_badge = "[✓] OK" if doc_res["status"] == "OK" else "[ERROR]"
+    doc_res = check_docker(require_docker=args.require_docker)
+    if doc_res["status"] == "OK":
+        doc_badge = "[✓] OK"
+    elif doc_res["status"] == "WARN":
+        doc_badge = "[WARN]"
+    else:
+        doc_badge = "[ERROR]"
     print(f"\n3. Môi Trường Docker Container: {doc_badge}")
     print(f"   * Trạng thái daemon: {doc_res['details']}")
     print(f"   * Số container đang chạy: {len(doc_res['running_containers'])}")
@@ -417,7 +431,7 @@ def main():
 
     # Summary
     print("\n" + "=" * 65)
-    overall_ok = (git_res["status"] != "ERROR" and skills_res["status"] == "OK" and doc_res["status"] == "OK" and agent_plugin_res["status"] == "OK")
+    overall_ok = (git_res["status"] != "ERROR" and skills_res["status"] == "OK" and doc_res["status"] != "ERROR" and agent_plugin_res["status"] == "OK")
     if overall_ok:
         print("🎯 TỔNG KẾT: TOÀN BỘ HỆ THỐNG ĐẠT CHUẨN SẴN SÀNG 100%!")
         sys.exit(0)

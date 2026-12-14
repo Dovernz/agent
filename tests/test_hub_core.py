@@ -186,6 +186,34 @@ class TestHubCore(unittest.TestCase):
             res_strict = doctor_mod.check_docker(require_docker=True)
             self.assertEqual(res_strict["status"], "ERROR")
 
+    def test_orchestrator_agents_wave_dispatch(self):
+        for name in ("master-agent.md", "project-pm.md"):
+            content = (REPO_ROOT / "common" / "agents" / name).read_text(encoding="utf-8")
+            parts = content.split("---", 2)
+            self.assertGreaterEqual(len(parts), 3, f"{name} missing YAML frontmatter")
+            fm = parts[1]
+            desc_lines = [l for l in fm.splitlines() if l.strip().startswith("description:")]
+            self.assertEqual(len(desc_lines), 1, f"{name} missing description")
+            desc_val = desc_lines[0].split("description:", 1)[1].strip()
+            self.assertLessEqual(len(desc_val), 120, f"{name} description > 120 chars ({len(desc_val)})")
+            self.assertIn("- run_workflow", fm, f"{name} missing run_workflow in tools")
+            self.assertNotIn("- write_file", fm, f"{name} must not have write_file")
+            self.assertNotIn("- edit_file", fm, f"{name} must not have edit_file")
+            self.assertIn("owned_files", content, f"{name} missing owned_files rule")
+            self.assertIn("Wave", content, f"{name} missing Wave dispatch rule")
+
+    def test_m2m_protocol_rules_and_limits(self):
+        path = REPO_ROOT / "rules" / "m2m-protocol.md"
+        content = path.read_text(encoding="utf-8")
+        lines = content.splitlines()
+        self.assertLessEqual(len(lines), 200, f"m2m-protocol.md exceeds 200 lines ({len(lines)})")
+        for legacy in ("lead-frontend", "lead-backend", "lead-devops", "lead-qa"):
+            self.assertNotIn(legacy, content, f"Legacy role {legacy} still present in m2m-protocol.md")
+        for agent in ("project-pm", "api-dev-worker", "qa-verifier", "data-analyst", "gitops-gatekeeper"):
+            self.assertIn(agent, content, f"Missing custom subagent {agent} in m2m-protocol.md")
+        self.assertIn("owned_files", content)
+        self.assertIn('Workspace: "branch"', content)
+
 
 if __name__ == "__main__":
     unittest.main()

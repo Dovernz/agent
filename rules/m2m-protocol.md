@@ -26,8 +26,9 @@
     - Khi hỏi `pool status`, `quota api`, `hub usage` $\rightarrow$ tự động chạy `hub usage` và in bảng trạng thái.
 14. **Quy Trình Kiểm Định & Hội Đồng Thẩm Định Output (Output Verification & Multi-Tier Review Gate):**
     - 100% output mã nguồn phải qua `hub verify <filepath>` đạt 100/100 Quality Gate.
-15. **Quy Trình Phân Nhánh Động Của Nhóm Lead & Phối Hợp API Worker (Dynamic Lead Fan-Out & API Worker Protocol):**
-    - Đánh giá độ phức tạp và chia nhỏ cho các Workers con thực thi độc lập ($N \le 5$).
+15. **Quy Trình Phân Nhánh Song Song Theo Wave & Khóa Quyền Tệp (Wave Parallel Dispatch & File Ownership):**
+    - Bước 0: Map `subtask -> subagent` và chia **Wave 1..N** ($N \le 5$). Các nhánh độc lập trong cùng Wave gọi nhiều `invoke_subagent` song song (hoặc `run_workflow` cho fan-out >= 3 nhánh read-only/review/audit); nhánh phụ thuộc chạy Wave sau.
+    - **File Ownership Lock:** Khi chạy song song nhiều `api-dev-worker` trên `Workspace: "inherit"`, bắt buộc gán danh sách `owned_files` không giao nhau; nếu 2 nhánh chạm chung 1 file phải chạy tuần tự hoặc cô lập bằng `Workspace: "branch"`.
 16. **Quy Tắc Ép Buộc Ủy Thác API & Phân Vai Subagent (Code via API & Subagent as Reviewer):**
     - **CẤM TUYỆT ĐỐI tự sinh code trong chat:** 100% code phải sinh qua `hub gemini`:
       ```powershell
@@ -44,6 +45,6 @@
     - **CẤM TUYỆT ĐỐI** Master Agent tự đọc file code dự án, tự sửa code, tự chạy docker/build/test/migrate trong Main Chat. **CẤM DÙNG `schedule` HOẶC VÒNG LẶP POLLING.** Master Agent chỉ chọn đúng Project PM, gọi `invoke_subagent` rồi DỪNG TOOL ngay. Chờ Reactive Wakeup từ tin nhắn M2M kết quả của Subagent để báo cáo 2-3 câu súc tích cho User.
 
 21. **Quy Tắc Zero-Execution Cho Project PM (PM Zero-Execution & Mandatory Squad Delegation):**
-    - **CẤM TUYỆT ĐỐI PM tự viết code, sửa file cấu hình hoặc tự chạy script terminal để vá lỗi:** PM chỉ là Tổng công trình sư điều phối (Orchestrator), KHÔNG PHẢI Worker.
-    - **BẮT BUỘC ỦY THÁC CHO GLOBAL DEV SQUAD:** Khi nhận task từ Master Agent, PM bắt buộc phải phân rã và gọi invoke_subagent giao việc cho các Tech Leads tương ứng (lead-frontend, lead-backend, lead-devops, lead-qa, gitops-gatekeeper).
-    - **Tech Leads phân rã thành Workers:** Workers gọi API ngoài (hub gemini --prompt ... --out ...) để sinh code / sửa file, kiểm định cú pháp qua hub verify, sau đó báo cáo ngược lên Tech Lead -> PM -> Master Agent.
+    - **CẤM TUYỆT ĐỐI PM tự viết code, sửa file cấu hình hoặc tự chạy script terminal để vá lỗi:** PM (`project-pm`) chỉ là Tổng công trình sư điều phối (Orchestrator), KHÔNG PHẢI Worker.
+    - **BẮT BUỘC ỦY THÁC CHO 5 CUSTOM SUBAGENTS:** Khi nhận task từ Master Agent, `project-pm` bắt buộc phân rã theo Wave và gọi `invoke_subagent` giao việc cho đúng 5 Custom Subagents (`project-pm`, `api-dev-worker`, `qa-verifier`, `data-analyst`, `gitops-gatekeeper`).
+    - **Chu trình thực thi:** `api-dev-worker` gọi API ngoài (`hub gemini --prompt ... --out ...`) để sinh code/sửa file và kiểm định qua `hub verify`; `qa-verifier` kiểm thử; `data-analyst` phân tích dữ liệu read-only/`_dev`; `gitops-gatekeeper` rà soát commit/release, rồi báo cáo M2M ngược lên `project-pm` -> Master Agent.

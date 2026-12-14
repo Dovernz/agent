@@ -47,7 +47,7 @@ SHARDS_DEFINITION = {
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "web-search-interactive", "app-packager"]
+                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "qa-e2e-suite", "web-search-interactive", "app-packager"]
             }
         ],
         "keywords": ["universal", "squad", "backend", "frontend", "architect", "qa test", "bảo mật", "security"]
@@ -58,7 +58,7 @@ SHARDS_DEFINITION = {
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "app-packager"]
+                "include_only": ["lead-pm", "lead-ba", "lead-architect", "lead-backend", "lead-frontend", "lead-qa", "lead-cyber-security", "qa-e2e-suite", "app-packager"]
             },
             {
                 "path": "projects/dental-project/skills"
@@ -72,7 +72,7 @@ SHARDS_DEFINITION = {
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["databricks-sql-runner", "lead-architect", "lead-backend", "lead-qa", "web-search-interactive"]
+                "include_only": ["databricks-sql-runner", "office-doc-suite", "lead-architect", "lead-backend", "lead-qa", "web-search-interactive"]
             },
             {
                 "path": "projects/vietjet-ancillary/skills"
@@ -92,7 +92,7 @@ SHARDS_DEFINITION = {
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["databricks-sql-runner", "lead-backend", "lead-qa"]
+                "include_only": ["databricks-sql-runner", "office-doc-suite", "lead-backend", "lead-qa"]
             },
             {
                 "path": "projects/vietjet-ancillary/skills"
@@ -131,7 +131,7 @@ SHARDS_DEFINITION = {
         "entries": [
             {
                 "path": "common/skills",
-                "include_only": ["lead-ba", "web-search-interactive"]
+                "include_only": ["office-doc-suite", "lead-ba", "web-search-interactive"]
             },
             {
                 "path": "projects/vietjet-brd/skills"

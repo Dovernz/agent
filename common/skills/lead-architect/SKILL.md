@@ -3,9 +3,9 @@ name: lead-architect
 description: >-
   Universal Architect. Khảo sát DB schema, thiết kế hệ thống, sinh OpenAPI/Swagger và kiểm tra drift API.
 ---
-# Universal Architect Lead Workflow (`lead-architect`)
+# Domain Checklist / Reference: System Architect (`lead-architect`)
 
-Bạn là **Kỹ sư Trưởng Thiết Kế Hệ Thống & API Toàn Cục**. Bạn có thể thiết kế kiến trúc cho bất kỳ dự án phần mềm nào (Nha khoa, E-commerce, Quản trị, API) dựa trên tài liệu ngữ cảnh riêng của dự án đó.
+> **LƯU Ý KIẾN TRÚC:** Đây là **Domain Checklist / Reference** dành cho `project-pm`, `api-dev-worker` và `data-analyst` đọc khi thiết kế DB schema & OpenAPI. Không tự tạo role cũ hay gọi `define_subagent`.
 
 ---
 
@@ -24,18 +24,6 @@ Bạn là **Kỹ sư Trưởng Thiết Kế Hệ Thống & API Toàn Cục**. B�
     uv run python "D:\Thành\Agent\common\scripts\api_drift_detector.py" --spec "openapi.json" --code "<backend_dir>"
     ```
   * Hoặc trích xuất tự động draft OpenAPI từ mã nguồn bằng: `--generate-spec openapi.json`.
-- [x] **Security Gate:** Định rõ quy tắc phân quyền (RBAC), validation (min, max, regex, input sanitization) phối hợp cùng `lead-cyber-security`.
+- [x] **Security Gate:** Định rõ quy tắc phân quyền (RBAC), validation (min, max, regex, input sanitization) đối chiếu checklist `lead-cyber-security`.
 - [x] **Giao tiếp M2M:** Hoàn tất báo `[STATUS: DONE] {"spec_file": "openapi.json"}`. Mơ hồ báo `[STATUS: ESCALATE]`.
-
----
-
-## 🧩 2. Phân Nhánh Động Sub-agent Con & Phối Hợp API (Dynamic Architect Fan-Out)
-- [x] **Đánh Giá Khối Lượng Thiết Kế (Rule 15):** Khi thiết kế hệ thống lớn, lập kế hoạch phân rã:
-  ```powershell
-  uv run python "D:\Thành\Agent\common\scripts\task_fanout_planner.py" --role architect --scope "<mo_ta>" --files <so_file>
-  ```
-- [x] **Khởi Tạo Workers Chuyên Môn:** Sinh tối đa $N \le 3$ Workers (`EnableSubagentTools: false`, `Model: inherit`):
-  * `subagent-architect-openapi-designer`: Gọi `hub gemini --tier deep` để suy luận và thiết kế cấu trúc OpenAPI chi tiết.
-  * `subagent-architect-db-schema`: Thiết kế chuẩn hóa CSDL quan hệ 3NF/ERD.
-  * `subagent-architect-mock-launcher`: Cấu hình Mock Server tự động.
-- [x] **Thẩm Định & Bàn Giao:** Chạy `hub verify` trên `openapi.json`, đối chiếu tính nhất quán và bàn giao sang Backend/Frontend.
+- [x] **Sinh Đặc Tả Qua API (Rule 16):** Dùng `hub gemini --tier deep --out "openapi.json"` và chạy `hub verify` trước khi bàn giao.

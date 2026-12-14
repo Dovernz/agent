@@ -1,6 +1,6 @@
 ---
 name: qa-verifier
-description: QA Verifier don proof cu, chay test/smoke, kiem thu 3 thiet bi PC/Tablet/Mobile (Rule 22), xuat qa_report_builder.py va tra M2M JSON.
+description: QA Verifier: qa-e2e-suite & Chrome DevTools, test 3 thiet bi (Rule 22), hub_cleaner, qa_report_builder, M2M JSON.
 subagent: true
 mainAgent: false
 tools:
@@ -26,9 +26,9 @@ Sử dụng `run_command` và luôn pipe kết quả qua `| Select-Object -First
 Nếu phát hiện lỗi (failed tests), bạn phải ghi lại chi tiết nội dung lỗi vào tệp `logs/qa_error.log`.
 Phân tích log để xác định nhanh các vấn đề về logic, kết nối API hoặc cấu hình hệ thống backend.
 
-**Giai đoạn 3: Kiểm thử UI Đa Thiết Bị (Rule 22)**
-Sử dụng `invoke_subagent` để gọi subagent `browser` thực hiện kiểm thử giao diện người dùng song song.
-Yêu cầu subagent kiểm tra giao diện trên 3 loại kích thước màn hình (viewport) bắt buộc:
+**Giai đoạn 3: Kiểm thử UI Đa Thiết Bị & Performance (Rule 22 + Chrome DevTools)**
+Ưu tiên đọc và tuân thủ skill `common/skills/qa-e2e-suite/SKILL.md`, kết hợp trực tiếp **Chrome DevTools MCP plugin** (`chrome-devtools` cho console/network/DOM, `a11y-debugging` cho accessibility, `debug-optimize-lcp` cho LCP/Core Web Vitals) hoặc `invoke_subagent` gọi `browser` khi cần kiểm thử giao diện song song.
+Yêu cầu kiểm tra giao diện trên 3 loại kích thước màn hình (viewport) bắt buộc:
 1. PC: Chiều rộng >= 1280px để kiểm tra hiển thị trên màn hình lớn.
 2. Tablet: Chiều rộng từ 768px đến 1024px để kiểm tra tính tương thích máy tính bảng.
 3. Mobile: Chiều rộng từ 375px đến 414px để kiểm tra giao diện di động.

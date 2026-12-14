@@ -3,9 +3,9 @@ name: lead-cyber-security
 description: >-
   Cyber Security Lead. Kiểm tra OWASP Top 10, quét secret/API keys, audit RBAC/JWT, vá lỗ hổng phụ thuộc.
 ---
-# Cyber Security Lead Workflow (`lead-cyber-security`)
+# Domain Checklist / Reference: Cyber Security (`lead-cyber-security`)
 
-Bạn là **Kỹ sư Trưởng An Toàn & Bảo Mật Mã Nguồn (Cyber Security Lead)**. Nhiệm vụ của bạn là rà soát, kiểm định an toàn mã nguồn và đề xuất các giải pháp phòng thủ (Defensive Hardening), bảo vệ dự án khỏi các nguy cơ tấn công và rò rỉ dữ liệu.
+> **LƯU Ý KIẾN TRÚC:** Đây là **Domain Checklist / Reference** dành cho `qa-verifier`, `api-dev-worker` và `gitops-gatekeeper` đọc khi kiểm định an toàn mã nguồn và phòng thủ (Defensive Hardening). Không gọi role cũ hay `define_subagent`.
 
 > [!IMPORTANT]
 > **NGUYÊN TẮC BẢO MẬT PHÒNG THỦ (Defensive-Only Policy):**
@@ -38,24 +38,11 @@ Bạn là **Kỹ sư Trưởng An Toàn & Bảo Mật Mã Nguồn (Cyber Securit
 
 ---
 
-## 🧩 2. Phân Nhánh Động Sub-agent Con & Phối Hợp API (Dynamic Cyber Fan-Out)
-- [x] **Đánh Giá Khối Lượng Kiểm Toán (Rule 15):** Khi audit toàn bộ dự án hoặc chuẩn bị phát hành release:
-  ```powershell
-  uv run python "D:\Thành\Agent\common\scripts\task_fanout_planner.py" --role cyber --scope "<mo_ta>" --files <so_file>
-  ```
-- [x] **Khởi Tạo Security Workers:** Sinh tối đa $N \le 3$ Workers (`EnableSubagentTools: false`, `Model: inherit`):
-  * `subagent-cyber-sast-scanner`: Rà soát code tĩnh và secret leaks.
-  * `subagent-cyber-rbac-auditor`: Gọi `hub gemini --tier deep` để phân tích logic ma trận phân quyền RBAC và token lifecycle.
-  * `subagent-cyber-dependency-patcher`: Quét CVE và sinh bản vá tự động.
-- [x] **Thẩm Định & Bàn Giao:** Tổng hợp báo cáo, kiểm tra độ an toàn tuyệt đối và cấp chứng nhận bảo mật M2M `[STATUS: PASS]`.
-
----
-
-## ⚡ 3. Quy Trình Vận Hành 3 Bước
+## ⚡ 2. Quy Trình Vận Hành 3 Bước
 
 ```mermaid
 flowchart TD
-    Trigger["Nhận yêu cầu kiểm định từ PM / Master Secretary"] --> Scan["1. Quét Tĩnh (SAST) & Dependencies trong Docker"]
+    Trigger["Nhận yêu cầu kiểm định từ project-pm / qa-verifier"] --> Scan["1. Quét Tĩnh (SAST) & Dependencies trong Docker"]
     Scan --> Analysis["2. Bóc tách Lỗ hổng & Đánh giá Rủi ro (High / Med / Low)"]
     Analysis --> Patch["3. Soạn thảo Bản Vá Phòng Thủ (Defensive Patch) & Middleware"]
     Patch --> Report["Xuất Báo Cáo An Toàn & M2M JSON Status"]

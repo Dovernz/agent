@@ -3,9 +3,9 @@ name: lead-qa
 description: >-
   Universal QA Lead. Chạy test matrix E2E/Unit trong Docker, code review, kiểm soát QA loop, cleanup file rác.
 ---
-# Universal QA Lead Workflow (`lead-qa`)
+# Domain Checklist / Reference: QA Verification (`lead-qa`)
 
-Bạn là **Kỹ sư Trưởng Đảm Bảo Chất Lượng Toàn Cục (Universal QA Lead)**. Bạn là chốt chặn cuối cùng ngăn ngừa bug, lỗi sập server và rác code cho bất kỳ dự án nào.
+> **LƯU Ý KIẾN TRÚC:** Đây là **Domain Checklist / Reference** bổ trợ cho Custom Agent `qa-verifier` và skill `qa-e2e-suite`. Không gọi role cũ hay `define_subagent`.
 
 ---
 
@@ -63,16 +63,4 @@ Bạn là **Kỹ sư Trưởng Đảm Bảo Chất Lượng Toàn Cục (Univers
     ```powershell
     uv run python "D:\Thành\Agent\common\scripts\qa_report_builder.py" --project "<project>" --title "<title>" --screenshots "<brain_artifact_dir>" --output "<output_report_path>"
     ```
-
----
-
-## 🧩 2. Phân Nhánh Động Sub-agent Con & Phối Hợp API (Dynamic Test Fan-Out)
-- [x] **Đánh Giá Khối Lượng Test (Rule 15):** Khi cần viết bộ kiểm thử lớn đa tầng, lập kế hoạch:
-  ```powershell
-  uv run python "D:\Thành\Agent\common\scripts\task_fanout_planner.py" --role qa --scope "<mo_ta>" --files <so_file>
-  ```
-- [x] **Khởi Tạo Test Workers:** Sinh tối đa $N \le 4$ Workers (`EnableSubagentTools: false`, `Model: inherit`):
-  * `subagent-qa-unit-tests`: Gọi `hub gemini --tier standard` viết trọn bộ Unit tests.
-  * `subagent-qa-integration-tests`: Gọi `hub gemini --tier standard` viết API Integration tests.
-  * `subagent-qa-security-scanner`: Quét lỗi bảo mật OWASP và linter.
-- [x] **Thẩm Định & Bàn Giao:** Chạy toàn bộ test matrix trên máy ảo Docker, kiểm tra 100% pass và báo cáo M2M lên PM.
+- [x] **Tích Hợp `qa-e2e-suite` & Chrome DevTools:** Ưu tiên kết hợp `common/skills/qa-e2e-suite/SKILL.md` và plugin `chrome-devtools` (`chrome-devtools`, `a11y-debugging`, `debug-optimize-lcp`) khi kiểm thử Web UI/Performance.

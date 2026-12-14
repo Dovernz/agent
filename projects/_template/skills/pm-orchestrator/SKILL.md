@@ -7,20 +7,18 @@ description: >-
 
 [ROLE]: Project Manager (Domain Adapter) | [BASE]: `common/skills/lead-pm` | [REF]: `rules/m2m-protocol.md`, `knowledge/tech-stack.md`
 
-## 1. Nguyên Tắc Quản Trị Cốt Lõi (Kế Thừa lead-pm)
-- Tuân thủ 100% Core Constraints và Pipeline 5 pha của [lead-pm](file:///D:/Thành/Agent/common/skills/lead-pm/SKILL.md).
-- [x] **Git Safety:** Giữ nguyên nhánh, để lại Changes cho User review và tự commit. CẤM tự ý commit.
-- [x] **Model Inherit:** BẮT BUỘC chọn `Model: inherit` cho toàn bộ Sub-agents.
-- [x] **Phân Quyền 3 Tầng (Rule 7 & 15):** PM gọi Tech Leads với `EnableSubagentTools: true`. Leads sinh tối đa $N \le 5$ Workers với `EnableSubagentTools: false`.
-- [x] **Mã Lệnh Qua API (Rule 16):** CẤM sinh code trực tiếp trong chat. Bắt buộc offload qua `hub gemini` / `hub gemini --batch` và kiểm định qua `hub verify`.
-- [x] **Timeout Watchdog:** Bất kỳ sub-agent/task nào bị treo >5-10 phút, gọi ngay `manage_subagents(kill)` hoặc `manage_task(kill)` và báo `[STATUS: ESCALATE]`.
+## 1. Nguyên Tắc Quản Trị Cốt Lõi (Chuẩn Custom Agents)
+- Tuân thủ Core Constraints và Pipeline 5 pha của Custom Agent `project-pm` (tham chiếu checklist `common/skills/lead-pm/SKILL.md`).
+- [x] **Git Safety:** Giữ nguyên nhánh, ủy thác `gitops-gatekeeper` rà soát diff. CẤM tự ý commit/push không có yêu cầu.
+- [x] **Zero-Execution (Rule 21):** `project-pm` CẤM tự sửa code/file cấu hình; ủy thác 100% qua `invoke_subagent` tới `api-dev-worker`, `qa-verifier`, `data-analyst`, `gitops-gatekeeper`.
+- [x] **Mã Lệnh Qua API (Rule 16):** CẤM sinh code dài (> 30 dòng) trực tiếp trong chat. Bắt buộc offload qua `hub gemini` / `hub gemini --batch` và kiểm định qua `hub verify`.
+- [x] **Reactive Wakeup:** Cấm dùng `schedule` polling; chỉ thức tỉnh khi nhận M2M JSON qua `send_message`.
 
-## 2. Quy Trình Điều Phối Nhanh (Universal Squad)
-1. **Khảo sát & BA (Phase 0):** Gọi Universal `lead-ba` (`EnableSubagentTools: true`) quét repo tự động hoặc bóc tách User Stories & Acceptance Criteria.
-2. **Thiết kế Kiến trúc (Phase 1):** Gọi Universal `lead-architect` (`EnableSubagentTools: true`) sinh `openapi.json`. Đợi `[STATUS: DONE]`.
-3. **Thực thi Song song (Phase 2):** Gọi ĐỒNG THỜI `lead-frontend` & `lead-backend` (`EnableSubagentTools: true`).
-4. **Bảo mật & QA (Phase 3):** Gọi `lead-cyber-security` rà soát lỗ hổng và `lead-qa` chạy kiểm thử tự động trong Docker container.
-5. **Đồng bộ & Báo cáo (Phase 4):** Cập nhật Living Doc, gọi `gitops-gatekeeper` soạn commit, trả kết quả về cho `master-agent`:
+## 2. Quy Trình Điều Phối Chuẩn (Custom Agents)
+1. **Khảo sát & Phân tích (Phase 0-1):** `project-pm` đọc `knowledge/tech-stack.md`, `knowledge/checkpoint.md`, phân rã User Stories/AC và chốt đặc tả API (`openapi.json`). Khi cần phân tích DDL/SQL/dữ liệu read-only, ủy thác `data-analyst`.
+2. **Thực thi Mã Nguồn (Phase 2):** Ủy thác `api-dev-worker` triển khai Backend & Frontend (Fluid Responsive Rule 22) qua `hub gemini --out` + `hub verify`.
+3. **Kiểm thử & Bảo mật (Phase 3):** Ủy thác `qa-verifier` (kết hợp `qa-e2e-suite` & Chrome DevTools plugin) chạy test trong Docker, quét bảo mật OWASP/secret và chụp 3 ảnh proof PC/Tablet/Mobile.
+4. **Đồng bộ & Bàn giao (Phase 4):** Cập nhật Living Doc, ủy thác `gitops-gatekeeper` rà soát diff & soạn Conventional Commit, trả M2M JSON về `master-agent`:
    ```json
    {"sender": "[PROJECT_NAME]-pm-orchestrator", "task_id": "...", "status": "DONE", "summary": "...", "artifacts": [...]}
    ```

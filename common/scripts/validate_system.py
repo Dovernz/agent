@@ -133,6 +133,7 @@ def main():
         "project-pm.md",
         "api-dev-worker.md",
         "qa-verifier.md",
+        "data-analyst.md",
         "gitops-gatekeeper.md"
     ]
     common_agents_dir = os.path.join(agent_hub, "common", "agents")
@@ -213,7 +214,21 @@ def main():
         if not os.path.exists(dst_hs):
             errors.append(f"Thiếu hook script đồng bộ: ~/.gemini/config/plugins/agent-core/scripts/{hs}")
 
-    print("[+] Đã kiểm tra Custom Agents, Plugin Manifests & 3 Lifecycle Hooks: HỢP LỆ")
+    print("[+] Đã kiểm tra 6 Custom Agents, Plugin Manifests & 3 Lifecycle Hooks: HỢP LỆ")
+
+    # 7. Check Legacy Role Drift in projects/*/skills/
+    legacy_role_pattern = re.compile(
+        r'\b(lead-devops|lead-ba|lead-architect|lead-backend|lead-frontend|lead-qa|lead-cyber-security|define_subagent)\b'
+    )
+    project_skill_files = glob.glob(os.path.join(agent_hub, "projects", "*", "skills", "*", "SKILL.md"))
+    for psf in project_skill_files:
+        with open(psf, 'r', encoding='utf-8', errors='ignore') as f:
+            pcontent = f.read()
+        found_legacy = sorted(set(legacy_role_pattern.findall(pcontent)))
+        if found_legacy:
+            rel_psf = os.path.relpath(psf, agent_hub)
+            errors.append(f"Lệch pha kiến trúc trong {rel_psf}: còn tham chiếu role cũ {found_legacy}!")
+    print("[+] Đã kiểm tra chống lệch pha role cũ trong projects/*/skills/: HỢP LỆ")
 
     # Summary
     print("\n" + "="*50)

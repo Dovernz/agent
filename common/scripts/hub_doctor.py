@@ -7,6 +7,7 @@ port bindings, active token budget health, global rules sync, and custom agents/
 """
 
 import os
+import re
 import sys
 import json
 import glob
@@ -214,6 +215,7 @@ def check_custom_agents_and_plugin(agent_hub_dir):
         "project-pm.md",
         "api-dev-worker.md",
         "qa-verifier.md",
+        "data-analyst.md",
         "gitops-gatekeeper.md"
     ]
     
@@ -298,8 +300,23 @@ def check_custom_agents_and_plugin(agent_hub_dir):
             res["status"] = "ERROR"
             res["errors"].append(f"Thiếu hook script đồng bộ trong agent-core/scripts/: {hs}")
 
+    # 5. Check Legacy Role Drift in projects/*/skills/
+    legacy_pattern = re.compile(
+        r'\b(lead-devops|lead-ba|lead-architect|lead-backend|lead-frontend|lead-qa|lead-cyber-security|define_subagent)\b'
+    )
+    for psf in Path(agent_hub_dir).glob("projects/*/skills/*/SKILL.md"):
+        try:
+            pcontent = psf.read_text(encoding="utf-8", errors="ignore")
+            found_legacy = sorted(set(legacy_pattern.findall(pcontent)))
+            if found_legacy:
+                res["status"] = "ERROR"
+                res["errors"].append(f"Lệch pha role cũ trong {psf.relative_to(agent_hub_dir)}: {found_legacy}")
+        except Exception as e:
+            res["status"] = "ERROR"
+            res["errors"].append(f"Không thể đọc {psf}: {e}")
+
     if res["status"] == "OK":
-        res["details"].append("Tất cả 5 custom agents, plugin JSONs & 3 lifecycle hooks đều hợp lệ và đầy đủ.")
+        res["details"].append("Tất cả 6 custom agents, plugin JSONs, 3 lifecycle hooks & chống lệch pha role cũ đều hợp lệ 100%.")
 
     return res
 

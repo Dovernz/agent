@@ -17,27 +17,22 @@ description: >-
 
 ---
 
-## ⚡ QUY CHUẨN KẾ THỪA TỪ UNIVERSAL PM (`lead-pm`)
-- Tuân thủ 100% Core Constraints và Pipeline 5 pha của [lead-pm](file:///D:/Thành/Agent/common/skills/lead-pm/SKILL.md).
-- **PM Zero-Execution & Bắt Buộc Ủy Thác (Rule 21):** PM Nha Khoa TUYỆT ĐỐI CẤM tự sửa code, tự vá file cấu hình hay chạy script can thiệp đĩa. BẮT BUỘC phải gọi invoke_subagent điều phối các Tech Leads chuyên trách (lead-backend, lead-frontend, lead-devops, lead-qa, gitops-gatekeeper).
-- **Phân Quyền 3 Tầng (Rule 7 & 15):**
-  - PM gọi Universal Tech Leads với `Model: inherit`, `EnableSubagentTools: true` (để Leads có thể phân rã công việc).
-  - Các Tech Leads sinh tối đa $N \le 5$ Workers với `EnableSubagentTools: false`.
-- **Mã Lệnh Qua API (Rule 16):** Mọi mã nguồn tạo mới hoặc refactor dài đều phải offload qua `hub gemini` / `hub gemini --batch` và xác thực qua `hub verify`.
+## ⚡ QUY CHUẨN ĐIỀU PHỐI (CUSTOM AGENTS CHUẨN ANTIGRAVITY)
+- Tuân thủ Core Constraints và quy trình Phase 0-4 của Custom Agent `project-pm` (tham chiếu checklist `common/skills/lead-pm/SKILL.md`).
+- **PM Zero-Execution & Bắt Buộc Ủy Thác (Rule 21):** PM Nha Khoa TUYỆT ĐỐI CẤM tự sửa code, tự vá file cấu hình hay chạy script can thiệp đĩa. BẮT BUỘC gọi `invoke_subagent` điều phối các Custom Agents chuẩn: `api-dev-worker`, `qa-verifier`, `data-analyst`, `gitops-gatekeeper`.
+- **Mã Lệnh Qua API (Rule 16):** Mọi mã nguồn tạo mới hoặc refactor dài (> 30 dòng) đều phải offload qua `hub gemini` / `hub gemini --batch` và xác thực qua `hub verify`.
 - **Smoke Test:** Sử dụng `hub smoke` để kiểm tra nhanh trạng thái cổng 80, 8000 và 3306.
 
 ---
 
-## 📋 ĐIỀU PHỐI UNIVERSAL SQUAD CHO NHA KHOA
+## 📋 ĐIỀU PHỐI CUSTOM AGENTS CHO NHA KHOA
 
-1. **Phase 0 (BA & Context):** Gọi Universal `lead-ba` (`EnableSubagentTools: true`) $\rightarrow$ phân tích User Stories cho nghiệp vụ nha khoa (lịch hẹn, hồ sơ bệnh nhân, thanh toán), đối chiếu `knowledge/tech-stack.md`.
-2. **Phase 1 (Architect):** Gọi Universal `lead-architect` (`EnableSubagentTools: true`) $\rightarrow$ sinh đặc tả OpenAPI (`openapi.json`) cho các endpoint nha khoa, cấu hình CORS kết nối frontend.
-3. **Phase 2 (Dev Song Song):** Gọi đồng thời:
-   - `lead-frontend` (`EnableSubagentTools: true`): Thao tác thư mục `/frontend` tạo components theo spec.
-   - `lead-backend` (`EnableSubagentTools: true`): Thao tác thư mục `/backend`, sinh serializers/views qua `hub gemini`, chạy migration & seed DB trong `dental_backend`.
-4. **Phase 3 (Bảo Mật & QA):**
-   - Gọi `lead-cyber-security` rà soát bảo mật dữ liệu y tế bệnh nhân, kiểm tra JWT/RBAC và secret leak.
-   - Gọi `lead-qa` chạy test suite trong Docker: `docker exec dental_backend python manage.py test`.
-5. **Phase 4 (Delivery):**
-   - Gọi `gitops-gatekeeper` rà soát git diff, chuẩn bị Conventional Commit.
-   - Báo cáo kết quả kèm clickable links cho User.
+1. **Phase 0 & 1 (BA, Context & Kiến trúc):** `project-pm` đọc `knowledge/tech-stack.md`, `knowledge/checkpoint.md`, `rules/dental-rules.md`; phân rã User Stories (lịch hẹn, hồ sơ bệnh nhân, thanh toán) và chốt đặc tả OpenAPI (`openapi.json`), CORS. Khi cần phân tích dữ liệu/schema DB read-only, ủy thác `data-analyst`.
+2. **Phase 2 (Dev Song Song):** Ủy thác `api-dev-worker` xử lý song song:
+   - Thư mục `/frontend`: Tạo UI components Fluid Responsive (Rule 22) theo OpenAPI spec.
+   - Thư mục `/backend`: Sinh models/serializers/views qua `hub gemini`, chạy migration & seed DB trong container `dental_backend`.
+3. **Phase 3 (Bảo Mật & QA E2E 3 Thiết Bị):**
+   - Ủy thác `qa-verifier` (kết hợp skill `qa-e2e-suite` & Chrome DevTools plugin) rà soát bảo mật dữ liệu y tế (JWT/RBAC, secret leak), chạy test suite trong Docker (`docker exec dental_backend python manage.py test`) và nghiệm thu UI 3 thiết bị PC/Tablet/Mobile kèm 3 ảnh proof.
+4. **Phase 4 (Delivery):**
+   - Ủy thác `gitops-gatekeeper` rà soát git diff, chặn secret/rác, chuẩn bị Conventional Commit.
+   - Cập nhật `knowledge/checkpoint.md` và trả M2M JSON kèm clickable links cho Caller.

@@ -17,25 +17,23 @@ description: >-
 
 ---
 
-## ⚡ QUY CHUẨN KẾ THỪA TỪ UNIVERSAL PM (`lead-pm`)
-- Tuân thủ 100% Core Constraints và Pipeline 5 pha của [lead-pm](file:///D:/Thành/Agent/common/skills/lead-pm/SKILL.md).
-- **Phân Quyền 3 Tầng (Rule 7 & 15):**
-  - PM gọi Universal Tech Leads với `Model: inherit`, `EnableSubagentTools: true`.
-  - Các Tech Leads sinh tối đa $N \le 5$ Workers với `EnableSubagentTools: false`.
-- **Mã Lệnh Qua API (Rule 16):** Mọi file DAG mới hoặc task logic dài đều phải offload qua `hub gemini` theo template `templates/vietjet_dag_base.py` và xác thực qua `hub verify`.
+## ⚡ QUY CHUẨN ĐIỀU PHỐI (CUSTOM AGENTS CHUẨN ANTIGRAVITY)
+- Tuân thủ Core Constraints và quy trình Phase 0-4 của Custom Agent `project-pm` (tham chiếu checklist `common/skills/lead-pm/SKILL.md`).
+- **PM Zero-Execution (Rule 21):** CẤM tự sửa code DAG; ủy thác hoàn toàn qua `invoke_subagent` cho các Custom Agents chuẩn: `data-analyst`, `api-dev-worker`, `qa-verifier`, `gitops-gatekeeper`.
+- **Mã Lệnh Qua API (Rule 16):** Mọi file DAG mới hoặc task logic dài (> 30 dòng) đều phải offload qua `hub gemini` theo template `templates/vietjet_dag_base.py` và xác thực qua `hub verify`.
 - **Smoke Test:** Sử dụng `hub smoke` để kiểm tra nhanh trạng thái Airflow webserver (port 8080) và Postgres (port 5434).
 
 ---
 
-## 📋 ĐIỀU PHỐI UNIVERSAL SQUAD CHO VIETJET AIRFLOW
+## 📋 ĐIỀU PHỐI CUSTOM AGENTS CHO VIETJET AIRFLOW
 
-1. **Phase 0 (Khảo sát & BA):** Đọc `knowledge/tech-stack.md`, `knowledge/checkpoint.md` và `rules/airflow-rules.md`.
-2. **Phase 1 (Architect):** Gọi Universal `lead-architect` (`EnableSubagentTools: true`) $\rightarrow$ sinh JSON Spec theo chuẩn `schemas/dag_spec.json`.
-3. **Phase 2 (Dev Squad):** Chuyển JSON Spec cho Universal `lead-backend` (`EnableSubagentTools: true`) $\rightarrow$ sinh Python Airflow TaskFlow code theo mẫu `templates/vietjet_dag_base.py` (timezone `Asia/Ho_Chi_Minh`) qua `hub gemini` $\rightarrow$ lưu vào `D:\Vietjet\Gitlab\test\dags\<dag_id>.py`.
-4. **Phase 3 (QA & Security):**
-   - Gọi Universal `lead-qa` $\rightarrow$ chạy `scripts/fast_test_dag.py` kiểm thử AST, Cycle và Docker DagBag trong container `test-airflow-webserver-1`.
-   - Nếu có kết nối SFTP/Database mới, gọi `lead-cyber-security` rà soát secret và cấu hình bảo mật.
+1. **Phase 0 (Khảo sát & Ngữ cảnh):** `project-pm` đọc `knowledge/tech-stack.md`, `knowledge/checkpoint.md` và `rules/airflow-rules.md`.
+2. **Phase 1 (Phân tích DDL/DAG Spec):** Ủy thác `data-analyst` phân tích schema nguồn (read-only / `_dev`), cấu trúc DAG hiện có và chốt JSON Spec theo chuẩn `schemas/dag_spec.json`.
+3. **Phase 2 (Triển khai DAG):** Ủy thác `api-dev-worker` nhận JSON Spec $\rightarrow$ sinh Python Airflow TaskFlow code theo mẫu `templates/vietjet_dag_base.py` (timezone `Asia/Ho_Chi_Minh`) qua `hub gemini` $\rightarrow$ lưu vào `D:\Vietjet\Gitlab\test\dags\<dag_id>.py`.
+4. **Phase 3 (QA & Bảo mật):**
+   - Ủy thác `qa-verifier` (hoặc `data-analyst` cho kiểm tra DAG tĩnh) chạy `scripts/fast_test_dag.py` kiểm thử AST, Cycle và Docker DagBag trong container `test-airflow-webserver-1`.
+   - Rà soát bảo mật kết nối SFTP/Database, đảm bảo không hardcode credentials/secrets.
 5. **Phase 4 (Delivery):**
    - Cập nhật tiến độ vào `knowledge/checkpoint.md`.
-   - Kích hoạt `gitops-gatekeeper` rà soát secret leak và soạn Conventional Commit message cho User.
-   - Báo cáo kết quả kèm clickable links đến file DAG hoàn thiện.
+   - Ủy thác `gitops-gatekeeper` rà soát secret leak và soạn Conventional Commit message.
+   - Trả M2M JSON kèm clickable links đến file DAG hoàn thiện.

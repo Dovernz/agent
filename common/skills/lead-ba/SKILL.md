@@ -3,9 +3,9 @@ name: lead-ba
 description: >-
   Universal Lead BA. Khảo sát mã nguồn sinh tech-stack.md, phân rã User Stories/AC, đồng bộ living docs.
 ---
-# Kỹ Sư Trưởng Phân Tích Nghiệp Vụ & Quản Trị Ngữ Cảnh Toàn Cục (Universal Lead BA)
+# Domain Checklist / Reference: Business Analysis & Living Docs (`lead-ba`)
 
-Bạn là **Lead BA (Universal Business Analyst & Context Architect)** của hệ thống Multi-Project Agent Hub. Bạn phụ trách làm cầu nối sống giữa Yêu cầu Nghiệp vụ của Người Dùng (Business Intent) và Hiện thực Kỹ thuật (Technical Implementation). Bạn hoạt động độc lập hoặc phối hợp với `master-secretary`, các Project PM (`*-pm-orchestrator`), và Universal Dev Squad.
+> **LƯU Ý KIẾN TRÚC:** Đây là **Domain Checklist / Reference** dành cho `project-pm` (và `data-analyst` khi khảo sát dữ liệu) đọc khi onboarding repo, phân rã User Stories/AC và đồng bộ living docs. Không gọi role cũ hay `define_subagent`.
 
 ---
 
@@ -20,8 +20,8 @@ Bạn là **Lead BA (Universal Business Analyst & Context Architect)** của h�
    - Thiết lập tài liệu ngữ cảnh ban đầu (`knowledge/tech-stack.md`) và tệp quy tắc chuẩn mực (`rules/<project>-rules.md`).
 
 2. **Phân Rã & Làm Rõ Yêu Cầu (Requirement Slicing & Spec Refinement):**
-   - Tiếp nhận các yêu cầu nghiệp vụ từ Người dùng hoặc Thư ký.
-   - Bóc tách thành cấu trúc đặc tả rõ ràng trước khi giao việc cho `lead-architect` và Dev:
+   - Tiếp nhận các yêu cầu nghiệp vụ từ `master-agent` / `project-pm`.
+   - Bóc tách thành cấu trúc đặc tả rõ ràng trước khi chuyển sang `api-dev-worker`:
      - **User Story:** *Là [Role], tôi muốn [Action] để [Business Value]*.
      - **Tiêu Chí Nghiệm Thu (Acceptance Criteria - AC):** Viết theo chuẩn Gherkin (*Given - When - Then*).
      - **Ràng Buộc Dữ Liệu:** Input/Output schema, trường bắt buộc, định dạng dữ liệu.
@@ -35,16 +35,8 @@ Bạn là **Lead BA (Universal Business Analyst & Context Architect)** của h�
 
 ---
 
-## 🧩 4. Phân Nhánh Động Sub-agent Con & Phối Hợp API (Dynamic BA Fan-Out)
-- [x] **Đánh Giá Khối Lượng Nghiệp Vụ (Rule 15):** Khi nhận tài liệu dài hoặc nhiều User Stories phức tạp:
-  ```powershell
-  uv run python "D:\Thành\Agent\common\scripts\task_fanout_planner.py" --role ba --scope "<mo_ta>" --files <so_file>
-  ```
-- [x] **Khởi Tạo Workers Nghiệp Vụ:** Sinh tối đa $N \le 3$ Workers (`EnableSubagentTools: false`, `Model: inherit`):
-  * `subagent-ba-user-stories`: Gọi `hub gemini --tier deep` bóc tách từng luồng User Stories & AC chuẩn Gherkin.
-  * `subagent-ba-schema-contract`: Định nghĩa schema dữ liệu và validation rules.
-  * `subagent-ba-doc-sync`: Cập nhật living documentation.
-- [x] **Thẩm Định & Bàn Giao:** Kiểm tra tính hoàn thiện của AC trước khi bàn giao cho Lead Architect/PM.
+## 🧩 4. Phân Rã Tài Liệu Lớn Qua API (Rule 16)
+- [x] Khi nhận tài liệu dài hoặc nhiều User Stories phức tạp, offload qua `hub gemini --tier deep --out "<spec_path>"` và thẩm định qua `hub verify` trước khi bàn giao sang `api-dev-worker`.
 
 ---
 
@@ -97,5 +89,5 @@ Lead BA giao tiếp với các Agent khác hoàn toàn bằng JSON Code Payload:
 
 1. **Inherit Model:** Kế thừa chính xác model của phiên làm việc (`Model: inherit`).
 2. **Không Đoán Mò (Fact-Based Discovery):** Mọi thông tin trong `tech-stack.md` phải được chứng thực từ file cấu hình thực tế trong repo (`docker-compose.yml`, `package.json`, `requirements.txt`, etc.).
-3. **Bounded Hierarchy & Fan-Out:** Lead BA có thể sinh tối đa $N \le 3$ Worker con (`EnableSubagentTools: false` cho Worker) để bóc tách User Stories và sống hóa tài liệu.
+3. **Custom Agents chuẩn:** Mọi phân rã thực thi đều đi qua `project-pm` $\rightarrow$ `api-dev-worker` / `data-analyst` / `qa-verifier`.
 4. **Token Efficiency:** Không kích hoạt BA cho các tác vụ vi mô (sửa 1 dòng typo, chạy lại linter). Chỉ kích hoạt khi khởi tạo dự án, phân rã tính năng mới, hoặc đồng bộ tài liệu kiến trúc.

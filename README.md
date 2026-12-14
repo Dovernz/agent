@@ -69,14 +69,15 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 
 ---
 
-## 🤖 5 Custom Agents Cốt Lõi (`common/agents/` -> `agent-core/agents/`)
+## 🤖 6 Custom Agents Cốt Lõi (`common/agents/` -> `agent-core/agents/`)
 
 | Agent | Vai trò | Loại |
 | :--- | :--- | :--- |
 | `master-agent` | Đầu não điều phối duy nhất (Main Agent), gọi `hub shard auto` & `invoke_subagent` | Main Agent |
-| `project-pm` | Quản lý tiến độ, backlog, phân rã task & điều phối dự án | Subagent |
+| `project-pm` | Quản lý tiến độ, backlog, phân rã task & điều phối dự án (Rule 21) | Subagent |
 | `api-dev-worker` | Kỹ sư thực thi mã nguồn 100% qua Gemini API (`hub gemini --out`, Rule 16) | Subagent |
-| `qa-verifier` | Kiểm thử đa thiết bị (Rule 22) & dọn rác tự động (`hub_cleaner.py`) | Subagent |
+| `qa-verifier` | Kiểm thử đa thiết bị (`qa-e2e-suite` + Chrome DevTools, Rule 22) & dọn rác (`hub_cleaner.py`) | Subagent |
+| `data-analyst` | Phân tích Databricks SQL read-only/`_dev`, DDL/Airflow DAG & đối chiếu dữ liệu | Subagent |
 | `gitops-gatekeeper` | Quét diff, chặn secret/file rác, soạn Conventional Commit | Subagent |
 
 ---
@@ -108,6 +109,8 @@ Trung tâm quản lý và điều phối các nhóm **AI Agent chuyên biệt th
 | **21** | `performance-evaluator` | Agent Supervisor | Đo đạc độ trễ, tỷ lệ lỗi công cụ và số chu kỳ QA loop |
 | **22** | `skill-meta-optimizer` | Agent Supervisor | Tối ưu hóa prompt, nén token và thu hoạch reusable scripts |
 | *Tool*| `web-search-interactive`| Global Utility | Tìm kiếm Google Realtime & tự động hóa trình duyệt tương tác |
+| *Suite*| `office-doc-suite`| Global Utility | Bộ kỹ năng dùng chung đọc/xuất Excel, Word, BRD, Policy (Peek-and-Script) |
+| *Suite*| `qa-e2e-suite`| Global Utility | Quy trình QA E2E 3 thiết bị (Rule 22), tích hợp Chrome DevTools plugin |
 
 ---
 

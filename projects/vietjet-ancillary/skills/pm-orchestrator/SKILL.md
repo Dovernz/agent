@@ -17,22 +17,22 @@ description: >-
 
 ---
 
-## ⚡ QUY CHUẨN KẾ THỪA TỪ UNIVERSAL PM (`lead-pm`)
-- Tuân thủ 100% Core Constraints và Pipeline của [lead-pm](file:///D:/Thành/Agent/common/skills/lead-pm/SKILL.md).
-- **Phân Quyền 3 Tầng (Rule 7 & 15):** PM gọi các Domain Leads với `Model: inherit`, `EnableSubagentTools: true`. Các Leads sinh tối đa $N \le 5$ Workers với `EnableSubagentTools: false`.
+## ⚡ QUY CHUẨN ĐIỀU PHỐI (CUSTOM AGENTS CHUẨN ANTIGRAVITY)
+- Tuân thủ Core Constraints và quy trình Phase 0-4 của Custom Agent `project-pm` (tham chiếu checklist `common/skills/lead-pm/SKILL.md` và `common/skills/office-doc-suite/SKILL.md`).
+- **Ủy Thác Custom Agents (Rule 21):** `project-pm` điều phối qua `invoke_subagent` tới `data-analyst` (SQL read-only/_dev, đối chiếu dữ liệu), `api-dev-worker` (viết script Medallion/Excel qua `hub gemini`), `qa-verifier` (đối soát kết quả), và `gitops-gatekeeper` (GitOps).
 - **Mã Lệnh Qua API (Rule 16):** Mọi script xử lý số liệu lớn, script sinh Medallion views đều offload qua `hub gemini` / `hub gemini --batch` và xác thực qua `hub verify`.
 - **Peek-and-Script:** CẤM đọc full file Excel/CSV lớn vào context. Bắt buộc Peek Header + 3 dòng mẫu.
 
 ---
 
 ## 📋 ĐIỀU PHỐI DỰ ÁN ANCILLARY
-1. **Phase 1 (Điều phối song song 3 Subagents, `Model: inherit`, `EnableSubagentTools: true`):**
-   - `vietjet-code-analyzer`: Xử lý SQL (`gl_charges_detail.sql`) $\rightarrow$ bóc tách CTEs, bỏ hardcoded IDs.
-   - `vietjet-policy-reader`: Xử lý Tờ trình Word (`KPI SAN BAY.docx`) $\rightarrow$ trích xuất ma trận đơn giá.
-   - `vietjet-catalog-inspector`: Xử lý CSV/Excel $\rightarrow$ Peek-and-Script, loại trừ mã thuế phí, Gap Analysis.
-2. **Phase 2 (Hợp nhất dữ liệu):**
-   - Đối chiếu công thức tính SQL với đơn giá trong Tờ trình. Báo cáo `[STATUS: ESCALATE]` nếu phát hiện sai lệch tài chính.
-3. **Phase 3 (Xuất bản báo cáo Excel):**
-   - Gọi `vietjet-excel-builder` dựng workbook 3 sheets chuẩn nhận diện Vietjet Air.
+1. **Phase 1 (Khảo sát & Phân tích Song Song qua Custom Agents):**
+   - Ủy thác `data-analyst` (kết hợp checklist `vietjet-code-analyzer` & `vietjet-catalog-inspector`): Xử lý SQL (`gl_charges_detail.sql`), bóc tách CTEs, bỏ hardcoded IDs, chạy query Databricks read-only/`_dev` và Peek-and-Script CSV/Excel (loại trừ 10 mã thuế phí vé, Gap Analysis).
+   - `project-pm` (hoặc `data-analyst` kết hợp `vietjet-policy-reader` & `office-doc-suite`): Đọc Tờ trình Word (`KPI SAN BAY.docx`) $\rightarrow$ trích xuất ma trận đơn giá hoa hồng Counter vs Gate.
+2. **Phase 2 (Hợp nhất & Đối chiếu dữ liệu):**
+   - `data-analyst` đối chiếu công thức tính SQL với đơn giá trong Tờ trình. Báo cáo `[STATUS: ESCALATE]` nếu phát hiện sai lệch tài chính.
+3. **Phase 3 (Xuất bản báo cáo Excel & Kiểm định):**
+   - Ủy thác `api-dev-worker` (kết hợp `vietjet-excel-builder` & `office-doc-suite`) dựng workbook 3 sheets chuẩn nhận diện Vietjet Air tại `d:\Vietjet\2026\Tờ trình\Ancillary_Product_Groups_VN.xlsx`.
+   - Ủy thác `qa-verifier` kiểm tra toàn vẹn số liệu & định dạng đầu ra.
 4. **Phase 4 (Bàn giao & GitOps):**
-   - Cập nhật `knowledge/checkpoint.md`, kích hoạt `gitops-gatekeeper` và báo cáo kết quả kèm link file Excel.
+   - Cập nhật `knowledge/checkpoint.md`, ủy thác `gitops-gatekeeper` và trả M2M JSON kèm link file Excel.

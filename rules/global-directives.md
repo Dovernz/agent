@@ -24,6 +24,7 @@ CHỈ THỊ TOÀN CỤC (GLOBAL DIRECTIVES)
 - project-pm (Rule 21): Quản lý tiến độ, backlog và cấu trúc thư mục.
 - api-dev-worker (Rule 16 & Rule 22 Fluid Responsive): Phát triển logic và API.
 - qa-verifier (Rule 22): Kiểm thử đa thiết bị & dọn dẹp qua hub_cleaner.py --clean.
+- data-analyst: Phân tích Databricks SQL read-only/_dev, DDL/Airflow DAG & đối chiếu dữ liệu.
 - gitops-gatekeeper: Kiểm soát Conventional Commit và ngăn chặn lộ secret.
 
 6. GIỚI HẠN PHẠM VI

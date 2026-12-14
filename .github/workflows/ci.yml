@@ -23,7 +23,7 @@ jobs:
           python-version: "3.11"
 
       - name: Compile-check Python scripts and tests
-        run: python -m py_compile common/scripts/*.py tests/*.py
+        run: python -m py_compile common/scripts/*.py projects/*/scripts/*.py tests/*.py
 
       - name: Validate Agent Hub system integrity
         run: python common/scripts/validate_system.py

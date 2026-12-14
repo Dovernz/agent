@@ -68,9 +68,21 @@ def sanitize_output(text: str) -> str:
 
 
 def parse_validate_output(stdout: str, stderr: str) -> dict[str, int]:
-
     """Parse validate_system summary line (skills, projects, errors, warnings)."""
     combined = stdout + "\n" + stderr
+    summary_match = re.search(
+        r"TỔNG\s*KẾT\s*:\s*(\d+)\s*Skills?\s*\|\s*(\d+)\s*(?:Dự\s*án|Projects?)\s*\|\s*(\d+)\s*(?:Lỗi|Errors?)\s*\|\s*(\d+)\s*(?:Cảnh\s*báo|Warnings?)",
+        combined,
+        re.IGNORECASE,
+    )
+    if summary_match:
+        return {
+            "skills": int(summary_match.group(1)),
+            "projects": int(summary_match.group(2)),
+            "errors": int(summary_match.group(3)),
+            "warnings": int(summary_match.group(4)),
+        }
+
     skills = re.search(r"(\d+)\s+skills?", combined, re.IGNORECASE)
     projects = re.search(r"(\d+)\s+(?:projects?|dự\s*án)", combined, re.IGNORECASE)
     errors = re.search(r"(\d+)\s+(?:errors?|lỗi)", combined, re.IGNORECASE)
@@ -128,10 +140,13 @@ def parse_gemini_output(stdout: str) -> dict[str, int]:
 
 
 def parse_sharded_context(stdout: str) -> dict[str, str | int]:
-
-    """Parse JSON output from context_sharder.py for current_shard info."""
+    """Parse JSON output from context_sharder.py --list --json for current_shard info."""
     try:
-        data = json.loads(stdout)
+        raw = stdout.strip()
+        json_start = raw.find("{")
+        if json_start == -1:
+            json_start = raw.find("[")
+        data = json.loads(raw[json_start:] if json_start >= 0 else raw)
         current_shard = "unknown"
         skills_count = 0
         tokens_per_turn = 0
@@ -151,19 +166,21 @@ def parse_sharded_context(stdout: str) -> dict[str, str | int]:
             elif isinstance(shards, list):
                 for s in shards:
                     if s.get("name") == current_shard or s.get("is_current"):
-                        skills_count = s.get(
-                            "skills_count", len(s.get("skills", []))
+                        metrics = s.get("metrics", {}) if isinstance(s, dict) else {}
+                        skills_count = metrics.get(
+                            "skills_count", s.get("skills_count", len(s.get("skills", [])))
                         )
-                        tokens_per_turn = s.get("tokens_per_turn", 0)
+                        tokens_per_turn = metrics.get("tokens_per_turn", s.get("tokens_per_turn", 0))
                         break
         elif isinstance(data, list):
             for item in data:
                 if item.get("is_current") or item.get("active"):
                     current_shard = item.get("name", "active")
-                    skills_count = item.get(
-                        "skills_count", len(item.get("skills", []))
+                    metrics = item.get("metrics", {}) if isinstance(item, dict) else {}
+                    skills_count = metrics.get(
+                        "skills_count", item.get("skills_count", len(item.get("skills", [])))
                     )
-                    tokens_per_turn = item.get("tokens_per_turn", 0)
+                    tokens_per_turn = metrics.get("tokens_per_turn", item.get("tokens_per_turn", 0))
                     break
 
         return {

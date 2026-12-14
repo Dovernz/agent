@@ -50,9 +50,9 @@ class TestAgentSystemRules(unittest.TestCase):
         self.assertIn("Rule 19", content, "Must include Rule 19 (Zero-Execution).")
         
         # Test specific prohibitions to prevent recurrence of 12% token drain
-        self.assertIn("read_file", content, "Must explicitly prohibit read_file on project code in Main Chat.")
+        self.assertIn("200 dòng", content, "Must explicitly prohibit reading large files directly into context.")
         self.assertIn("schedule", content.lower(), "Must explicitly prohibit polling via schedule.")
-        self.assertIn("invoke_subagent", content, "Must mandate invoke_subagent for project tasks.")
+        self.assertIn("master-agent", content, "Must mandate master-agent for project orchestration.")
 
     def test_02_master_agent_skill_sop(self):
         """Test master-agent/SKILL.md defines standard 4-step SOP and 5 Deadly Sins table."""

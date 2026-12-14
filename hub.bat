@@ -42,6 +42,9 @@ if "%1"=="shard" goto shard
 if "%1"=="sync" goto sync
 if "%1"=="package" goto package
 if "%1"=="setup" goto setup
+if "%1"=="snapshot" goto snapshot
+if "%1"=="qa-report" goto qa_report
+if "%1"=="env" goto env
 
 echo [!] Lenh khong hop le: %1
 echo Go 'hub help' de xem huong dan.
@@ -139,6 +142,18 @@ exit /b %ERRORLEVEL%
 uv run python "!SCRIPT_DIR!common\scripts\setup_machine.py" %REST_ARGS%
 exit /b %ERRORLEVEL%
 
+:snapshot
+uv run python "!SCRIPT_DIR!common\scripts\git_safe_snapshot.py" %REST_ARGS%
+exit /b %ERRORLEVEL%
+
+:qa_report
+uv run python "!SCRIPT_DIR!common\scripts\qa_report_builder.py" %REST_ARGS%
+exit /b %ERRORLEVEL%
+
+:env
+uv run python "!SCRIPT_DIR!common\scripts\env_guardian.py" %REST_ARGS%
+exit /b %ERRORLEVEL%
+
 :help
 echo =================================================================
 echo   ANTIGRAVITY MULTI-PROJECT AGENT HUB CLI (hub)
@@ -168,5 +183,8 @@ echo   hub validate        Kiem tra tinh hop le 100%% cua toan bo 25 skills va 7
 echo   hub sync            Dong bo rules/global-directives.md -> Global Plugin tren o C:
 echo   hub package [args]  Dong goi web 1-click standalone cho user test kem lock key
 echo   hub setup           Tu dong thiet lap toan bo he thong Agent Hub tren may moi
+echo   hub snapshot [args] Tao/khoi phuc Git safe snapshot truoc khi sua lon
+echo   hub qa-report [args] Tong hop bao cao QA kiem thu tu dong
+echo   hub env [args]      Kiem tra va bao ve cau hinh bien moi truong (.env)
 echo =================================================================
 exit /b 0

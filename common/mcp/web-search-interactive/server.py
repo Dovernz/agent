@@ -12,6 +12,8 @@ import os
 import json
 import re
 import time
+import atexit
+import tempfile
 import urllib.request
 import urllib.parse
 from html.parser import HTMLParser
@@ -259,8 +261,33 @@ _browser_session = {
     "playwright": None,
     "browser": None,
     "page": None,
-    "active_url": None
+    "active_url": None,
+    "headless": None
 }
+
+
+def close_browser_session():
+    global _browser_session
+    closed = False
+    for key, method in (("page", "close"), ("browser", "close"), ("playwright", "stop")):
+        obj = _browser_session.get(key)
+        if obj is not None:
+            try:
+                getattr(obj, method)()
+                closed = True
+            except Exception:
+                pass
+            _browser_session[key] = None
+    _browser_session["active_url"] = None
+    _browser_session["headless"] = None
+    return {
+        "status": "SUCCESS",
+        "closed": closed,
+        "message": "Đã đóng phiên trình duyệt an toàn." if closed else "Không có phiên trình duyệt nào đang mở."
+    }
+
+
+atexit.register(close_browser_session)
 
 def get_playwright_installed():
     try:
@@ -275,6 +302,9 @@ def init_browser_page(headless: bool = True):
         return False, "Playwright chưa được cài đặt. Để kích hoạt tương tác trình duyệt, vui lòng chạy: 'uv pip install playwright' hoặc 'pip install playwright' và 'playwright install chromium'."
     
     from playwright.sync_api import sync_playwright
+    if _browser_session["page"] is not None and _browser_session.get("headless") != headless:
+        close_browser_session()
+
     if _browser_session["page"] is None:
         pw = sync_playwright().start()
         chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -287,6 +317,7 @@ def init_browser_page(headless: bool = True):
         _browser_session["playwright"] = pw
         _browser_session["browser"] = browser
         _browser_session["page"] = page
+        _browser_session["headless"] = headless
     return True, _browser_session["page"]
 
 def browser_navigate(url: str, headless: bool = True):
@@ -383,7 +414,11 @@ def browser_take_screenshot(output_path: str = None):
         return {"status": "FAIL", "message": "Chưa có trang web nào được mở bằng browser_navigate."}
     
     if not output_path:
-        output_path = os.path.join(os.getcwd(), "browser_screenshot.png")
+        output_path = os.path.join(tempfile.gettempdir(), f"browser_screenshot_{int(time.time())}.png")
+    else:
+        parent = os.path.dirname(os.path.abspath(output_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
     try:
         page.screenshot(path=output_path, full_page=False)
         return {"status": "SUCCESS", "saved_to": output_path}
@@ -548,8 +583,16 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "output_path": {"type": "string", "description": "Absolute path to save PNG screenshot (optional)"}
+                "output_path": {"type": "string", "description": "Absolute path to save PNG screenshot (optional, defaults to system temp dir)"}
             }
+        }
+    },
+    {
+        "name": "browser_close",
+        "description": "[Interactive Browser] Safely closes the active Playwright browser session and frees resources.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
         }
     },
     # Account & Credential Management Tools
@@ -636,6 +679,9 @@ def handle_request(req):
                 text_out = json.dumps(res, ensure_ascii=False, indent=2)
             elif tool_name == "browser_screenshot":
                 res = browser_take_screenshot(args.get("output_path"))
+                text_out = json.dumps(res, ensure_ascii=False, indent=2)
+            elif tool_name == "browser_close":
+                res = close_browser_session()
                 text_out = json.dumps(res, ensure_ascii=False, indent=2)
             # Credential / Auth tools
             elif tool_name == "browser_auto_login":

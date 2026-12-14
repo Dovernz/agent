@@ -177,11 +177,40 @@ def parse_sharded_context(stdout: str) -> dict[str, str | int]:
         }
 
 
+def run_unit_tests(hub_dir: Path) -> tuple[int, dict[str, int | str]]:
+    """Run python -m unittest discover -s tests -v with recursion guard."""
+    tests_dir = hub_dir / "tests"
+    if not tests_dir.is_dir():
+        return 0, {"tests_run": 0, "status_detail": "no tests/ dir"}
+    env = os.environ.copy()
+    env["HUB_HEALTH_SKIP_TESTS"] = "1"
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", str(tests_dir), "-v"],
+            cwd=str(hub_dir),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=90,
+            env=env,
+        )
+        combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        m = re.search(r"Ran\s+(\d+)\s+tests?", combined)
+        tests_run = int(m.group(1)) if m else 0
+        return proc.returncode, {"tests_run": tests_run}
+    except Exception as e:
+        return -1, {"tests_run": 0, "error": str(e)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Weekly Agent Health Report")
     parser.add_argument("--hub", type=str, help="Path to hub directory")
     parser.add_argument(
         "--json", action="store_true", help="Output compact JSON summary"
+    )
+    parser.add_argument(
+        "--skip-tests", action="store_true", help="Skip running unittest suite"
     )
     args = parser.parse_args()
 
@@ -219,8 +248,17 @@ def main() -> None:
     )
     ctx_metrics = parse_sharded_context(out_ctx)
 
-    # Requirement 5: Exit code 0 if sync, validate, and doctor all PASS
-    overall_pass = pass_sync and pass_val and pass_doc
+    # Check 3f: Unit tests (python -m unittest discover -s tests -v)
+    skip_tests = args.skip_tests or os.environ.get("HUB_HEALTH_SKIP_TESTS") == "1"
+    if skip_tests:
+        code_tests, test_metrics = 0, {"tests_run": 0, "skipped": True}
+        pass_tests = True
+    else:
+        code_tests, test_metrics = run_unit_tests(hub_dir)
+        pass_tests = code_tests == 0
+
+    # Requirement 5: Exit code 0 if sync, validate, doctor, and unit tests all PASS
+    overall_pass = pass_sync and pass_val and pass_doc and pass_tests
 
     if args.json:
         report_data = {
@@ -252,12 +290,19 @@ def main() -> None:
                     "exit_code": code_ctx,
                     "metrics": ctx_metrics,
                 },
+                "unit_tests": {
+                    "status": "SKIP" if skip_tests else ("PASS" if pass_tests else "FAIL"),
+                    "exit_code": code_tests,
+                    "metrics": test_metrics,
+                },
             },
         }
         output_str = json.dumps(report_data, ensure_ascii=False)
         print(sanitize_output(output_str))
     else:
         # Requirement 4: Markdown table strictly < 25 lines suitable for /schedule weekly cron
+        test_status_str = "SKIP" if skip_tests else ("PASS" if pass_tests else "FAIL")
+        test_detail_str = "Skipped (nested run)" if skip_tests else f"{test_metrics.get('tests_run', 0)} test cases"
         lines = [
             f"### 🏥 Weekly Agent Health Report (`{'PASS' if overall_pass else 'FAIL'}`)",
             f"**Hub:** `{hub_dir}`",
@@ -269,6 +314,7 @@ def main() -> None:
             f"| Hub Doctor | `{'PASS' if pass_doc else 'FAIL'}` | Containers: {doc_metrics['docker_containers']} |",
             f"| Gemini Offloader | `{'PASS' if code_gem == 0 else 'FAIL'}` | Total: {gem_metrics['total_keys']}, Ready: {gem_metrics['ready_keys']}, Cooldown: {gem_metrics['cooldown_keys']} |",
             f"| Context Sharder | `{'PASS' if code_ctx == 0 else 'FAIL'}` | Shard: `{ctx_metrics['current_shard']}` ({ctx_metrics['skills_count']} skills, {ctx_metrics['tokens_per_turn']} tok/turn) |",
+            f"| Unit Tests | `{test_status_str}` | {test_detail_str} |",
         ]
         md_output = "\n".join(lines)
         print(sanitize_output(md_output))

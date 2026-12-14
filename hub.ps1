@@ -183,6 +183,18 @@ switch ($Command.ToLower()) {
         uv run python "$ScriptDir\common\scripts\setup_machine.py" @RemainingArgs
     }
 
+    "snapshot" {
+        uv run python "$ScriptDir\common\scripts\git_safe_snapshot.py" @RemainingArgs
+    }
+
+    "qa-report" {
+        uv run python "$ScriptDir\common\scripts\qa_report_builder.py" @RemainingArgs
+    }
+
+    "env" {
+        uv run python "$ScriptDir\common\scripts\env_guardian.py" @RemainingArgs
+    }
+
     default {
 
         Write-Host "=================================================================" -ForegroundColor Cyan
@@ -235,6 +247,9 @@ switch ($Command.ToLower()) {
 
         Write-Host "  .\hub.ps1 sync [--check]  Đồng bộ rules/global-directives.md -> Global Plugin" -ForegroundColor Green
         Write-Host "  .\hub.ps1 package [args]   Đóng gói web 1-click standalone cho user test kèm lock key" -ForegroundColor Green
+        Write-Host "  .\hub.ps1 snapshot [args]  Tạo/khôi phục Git safe snapshot trước khi sửa lớn" -ForegroundColor Green
+        Write-Host "  .\hub.ps1 qa-report [args] Tổng hợp báo cáo QA kiểm thử tự động" -ForegroundColor Green
+        Write-Host "  .\hub.ps1 env [args]       Kiểm tra & bảo vệ cấu hình biến môi trường (.env)" -ForegroundColor Green
 
         Write-Host "=================================================================" -ForegroundColor Cyan
 

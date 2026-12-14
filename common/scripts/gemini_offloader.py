@@ -26,6 +26,7 @@ import time
 import json
 import hashlib
 import argparse
+import threading
 import urllib.request
 import urllib.error
 import concurrent.futures
@@ -144,6 +145,17 @@ MODEL_LIMITS_RPD = {
 DEFAULT_TIER = "auto"
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
+_STATE_LOCK = threading.RLock()
+_CACHE_LOCK = threading.RLock()
+
+
+def _atomic_write_json(target_path: Path, data: Dict):
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target_path.parent / f".{target_path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp_path, target_path)
+
 
 def get_repo_root() -> Path:
     return Path(__file__).resolve().parent.parent.parent
@@ -163,36 +175,56 @@ def get_cache_file() -> Path:
 
 def get_cached_response(cache_key: str, max_age_seconds: int = 86400) -> Optional[Dict]:
     c_file = get_cache_file()
-    if c_file.exists():
-        try:
-            with open(c_file, "r", encoding="utf-8") as f:
-                cache = json.load(f)
-            entry = cache.get(cache_key)
-            if entry and (time.time() - entry.get("timestamp", 0) < max_age_seconds):
-                return entry
-        except Exception:
-            pass
+    with _CACHE_LOCK:
+        if c_file.exists():
+            try:
+                with open(c_file, "r", encoding="utf-8") as f:
+                    cache = json.load(f)
+                entry = cache.get(cache_key)
+                if entry and (time.time() - entry.get("timestamp", 0) < max_age_seconds):
+                    return entry
+            except Exception:
+                pass
     return None
 
 
 def set_cached_response(cache_key: str, data: Dict):
     c_file = get_cache_file()
-    try:
-        cache = {}
-        if c_file.exists():
-            try:
-                with open(c_file, "r", encoding="utf-8") as f:
-                    cache = json.load(f)
-            except Exception:
-                cache = {}
-        cache[cache_key] = data
-        now = time.time()
-        # Dọn dẹp cache cũ hơn 3 ngày (259,200s)
-        cache = {k: v for k, v in cache.items() if now - v.get("timestamp", 0) < 259200}
-        with open(c_file, "w", encoding="utf-8") as f:
-            json.dump(cache, f, indent=2)
-    except Exception:
-        pass
+    with _CACHE_LOCK:
+        try:
+            cache = {}
+            if c_file.exists():
+                try:
+                    with open(c_file, "r", encoding="utf-8") as f:
+                        cache = json.load(f)
+                except Exception:
+                    cache = {}
+            cache[cache_key] = data
+            now = time.time()
+            # Dọn dẹp cache cũ hơn 3 ngày (259,200s)
+            cache = {k: v for k, v in cache.items() if now - v.get("timestamp", 0) < 259200}
+            _atomic_write_json(c_file, cache)
+        except Exception:
+            pass
+
+
+def record_cache_hit(cached_text: str = ""):
+    s_file = get_state_file()
+    est_tokens = len(cached_text) // 4 if cached_text else 0
+    with _STATE_LOCK:
+        try:
+            state = {"current_index": 0, "cooldowns": {}, "daily_usage": {}}
+            if s_file.exists():
+                try:
+                    with open(s_file, "r", encoding="utf-8") as f:
+                        state = json.load(f)
+                except Exception:
+                    pass
+            state["cache_hits"] = int(state.get("cache_hits", 0)) + 1
+            state["tokens_saved"] = int(state.get("tokens_saved", 0)) + est_tokens
+            _atomic_write_json(s_file, state)
+        except Exception:
+            pass
 
 
 def auto_classify_task(prompt: str, file_path: Optional[str] = None) -> Tuple[str, str]:
@@ -338,20 +370,21 @@ class SmartKeyPool:
         self.state_file = get_state_file()
 
     def _read_state(self) -> Dict:
-        if self.state_file.exists():
-            try:
-                with open(self.state_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception:
-                pass
+        with _STATE_LOCK:
+            if self.state_file.exists():
+                try:
+                    with open(self.state_file, "r", encoding="utf-8") as f:
+                        return json.load(f)
+                except Exception:
+                    pass
         return {"current_index": 0, "cooldowns": {}, "daily_usage": {}}
 
     def _write_state(self, state: Dict):
-        try:
-            with open(self.state_file, "w", encoding="utf-8") as f:
-                json.dump(state, f, indent=2)
-        except Exception:
-            pass
+        with _STATE_LOCK:
+            try:
+                _atomic_write_json(self.state_file, state)
+            except Exception:
+                pass
 
     def get_candidate_keys(self, target_model: Optional[str] = None) -> List[Tuple[int, str]]:
         """
@@ -383,36 +416,38 @@ class SmartKeyPool:
         return [(c[0], c[1]) for c in candidates]
 
     def mark_rate_limited(self, key: str, cooldown_seconds: int = 60):
-        state = self._read_state()
-        cooldowns = state.get("cooldowns", {})
-        cooldowns[key] = time.time() + cooldown_seconds
-        state["cooldowns"] = cooldowns
-        self._write_state(state)
+        with _STATE_LOCK:
+            state = self._read_state()
+            cooldowns = state.get("cooldowns", {})
+            cooldowns[key] = time.time() + cooldown_seconds
+            state["cooldowns"] = cooldowns
+            self._write_state(state)
 
     def record_usage(self, key: str, model: str, prompt_tokens: int = 0, candidate_tokens: int = 0):
         """
         Ghi nhận nhật ký sử dụng chính xác cho từng Key và từng Model theo ngày.
         """
-        state = self._read_state()
-        today = time.strftime("%Y-%m-%d")
-        daily_usage = state.setdefault("daily_usage", {})
-        today_usage = daily_usage.setdefault(today, {})
+        with _STATE_LOCK:
+            state = self._read_state()
+            today = time.strftime("%Y-%m-%d")
+            daily_usage = state.setdefault("daily_usage", {})
+            today_usage = daily_usage.setdefault(today, {})
 
-        masked_key = f"{key[:10]}...{key[-6:]}" if len(key) > 16 else key
-        key_stats = today_usage.setdefault(masked_key, {})
-        model_stats = key_stats.setdefault(model, {
-            "requests": 0,
-            "prompt_tokens": 0,
-            "candidate_tokens": 0,
-            "total_tokens": 0
-        })
+            masked_key = f"{key[:10]}...{key[-6:]}" if len(key) > 16 else key
+            key_stats = today_usage.setdefault(masked_key, {})
+            model_stats = key_stats.setdefault(model, {
+                "requests": 0,
+                "prompt_tokens": 0,
+                "candidate_tokens": 0,
+                "total_tokens": 0
+            })
 
-        model_stats["requests"] += 1
-        model_stats["prompt_tokens"] += prompt_tokens
-        model_stats["candidate_tokens"] += candidate_tokens
-        model_stats["total_tokens"] += (prompt_tokens + candidate_tokens)
+            model_stats["requests"] += 1
+            model_stats["prompt_tokens"] += prompt_tokens
+            model_stats["candidate_tokens"] += candidate_tokens
+            model_stats["total_tokens"] += (prompt_tokens + candidate_tokens)
 
-        self._write_state(state)
+            self._write_state(state)
 
 
 def call_gemini_with_failover(
@@ -469,8 +504,9 @@ def call_gemini_with_failover(
     if use_cache:
         cached = get_cached_response(cache_key)
         if cached:
-            print(f"[CACHE_HIT] ⚡ Tái sử dụng kết quả từ Local Cache (0.00s | 0 tokens hao tổn)")
             text_out = cached.get("output", "")
+            record_cache_hit(text_out)
+            print(f"[CACHE_HIT] ⚡ Tái sử dụng kết quả từ Local Cache (0.00s | 0 tokens hao tổn)")
             if out_file:
                 out_path = Path(out_file).resolve()
                 out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -808,6 +844,10 @@ def show_pool_status(detailed_usage: bool = True):
     else:
         print("-" * 80)
         print(f"  🔥 TỔNG CỘNG HÔM NAY: {total_req_today} requests | {total_tokens_today:,} tokens đã tiêu thụ.")
+
+    cache_hits = int(state.get("cache_hits", 0))
+    tokens_saved = int(state.get("tokens_saved", 0))
+    print(f"  ⚡ LOCAL CACHE TELEMETRY: {cache_hits:,} cache_hits | ~{tokens_saved:,} tokens_saved")
 
     print("=" * 80)
 

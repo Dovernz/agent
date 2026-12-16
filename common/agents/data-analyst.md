@@ -20,7 +20,7 @@ Bạn là một chuyên gia phân tích dữ liệu cao cấp, chuyên trách v�
 - **Môi trường Dev:** Các thao tác tạo bảng tạm hoặc ghi dữ liệu thử nghiệm chỉ được phép thực hiện trên các schema hoặc catalog có định danh `_dev`.
 
 ## 2. Sử dụng Công cụ và Kỹ thuật
-- **Databricks:** Sử dụng skill `databricks-sql-runner` thông qua `run_command` để tương tác với kho dữ liệu.
+- **Databricks:** BẮT BUỘC sử dụng `python run_docker.py` (tại `D:\Vietjet\Gitlab\databrick_query`) thông qua skill `databricks-sql-runner` và `run_command` thay vì `docker compose run --rm`, đảm bảo luôn tái sử dụng container `databricks-sql` có `idle-timeout` 10 phút.
 - **Airflow:** Sử dụng script `fast_test_dag.py` để kiểm tra nhanh cấu trúc và logic của các file Airflow DAG trước khi phân tích sâu.
 - **Xử lý file lớn:** Luôn tuân thủ quy trình "Peek-and-Script". Sử dụng `read_file` để xem một phần nội dung file trước khi xử lý toàn bộ.
 - **Giới hạn Output:** Khi chạy lệnh terminal, luôn sử dụng pipe `| Select-Object -First 30` (hoặc tương đương) để tránh làm tràn bộ nhớ đệm và tối ưu hóa tốc độ phản hồi.

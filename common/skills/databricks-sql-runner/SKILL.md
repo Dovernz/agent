@@ -1,4 +1,3 @@
-```markdown
 ---
 name: databricks-sql-runner
 description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docker container (an toan, doc moi catalog, chi ghi tren dev va cac catalog/schema hau to _dev).
@@ -16,19 +15,21 @@ description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docke
 ## 2. Các lệnh thực thi qua Docker
 *Lưu ý: Không cài đặt thư viện trực tiếp trên máy host, tất cả thực thi bên trong Docker container.*
 
+- **Cơ chế hoạt động:** Container `databricks-sql` được giữ sống giữa các lệnh truy vấn để tránh khởi động lại liên tục, và tự động tắt sau 10 phút không hoạt động (`IDLE_TIMEOUT_SECONDS=600`).
+
 - **Chạy file SQL:**
   ```bash
-  docker compose run --rm databricks-sql python run_query.py queries/<file>.sql --limit 50
+  python run_docker.py python run_query.py queries/<file>.sql --limit 50
   ```
 
 - **Chạy lệnh SQL trực tiếp (Inline SQL):**
   ```bash
-  docker compose run --rm databricks-sql python run_query.py --sql "SELECT * FROM catalog.schema.table LIMIT 10"
+  python run_docker.py python run_query.py --sql "SELECT * FROM catalog.schema.table LIMIT 10"
   ```
 
 - **Chạy kiểm thử (Pytest):**
   ```bash
-  docker compose run --rm databricks-sql pytest -v
+  python run_docker.py pytest -v
   ```
 
 ---
@@ -44,4 +45,3 @@ description: Chay va doi chieu SQL query tren Databricks SQL Warehouse qua Docke
 1. **Lưu file truy vấn:** Lưu trữ các file SQL cần kiểm tra hoặc đối chiếu vào thư mục `queries/`.
 2. **Thực thi qua Docker:** Chạy câu lệnh thông qua Docker container theo cú pháp tiêu chuẩn đã định nghĩa ở mục 2.
 3. **Phân tích kết quả:** Tổng hợp số dòng chênh lệch, so sánh kết quả đầu ra và xác định rõ nguyên nhân gốc rễ (root cause) nếu có sai lệch so với kỳ vọng của user.
-```
